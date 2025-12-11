@@ -1,3 +1,7 @@
+/**
+ * @file test_functions.c
+ * @brief Implementation of benchmark test functions
+ */
 #define _USE_MATH_DEFINES
 #include <math.h>
 #include <string.h>
