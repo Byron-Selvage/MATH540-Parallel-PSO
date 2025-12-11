@@ -5,7 +5,7 @@
 #define _USE_MATH_DEFINES
 #include <math.h>
 #include <string.h>
-#include "test_functions.h"
+#include "benchmark_functions.h"
 
 /**
  * @brief Ackley test function
@@ -124,19 +124,19 @@ float styblinski_tang(float* x, int dim) {
  * 
  */
 int get_function_bounds(const char* func_name, float* lower, float* upper) {
-    if (strcmp(func_name, "ackley") == 0) {
+    if (strcmp(func_name, "Ackley") == 0) {
         *lower = -32.768f;
         *upper = 32.768f;
-    } else if (strcmp(func_name, "rastrigin") == 0) {
+    } else if (strcmp(func_name, "Rastrigin") == 0) {
         *lower = -5.12f;
         *upper = 5.12f;
-    } else if (strcmp(func_name, "rosenbrock") == 0) {
+    } else if (strcmp(func_name, "Rosenbrock") == 0) {
         *lower = -5.0f;
         *upper = 10.0f;
-    } else if (strcmp(func_name, "sphere") == 0) {
+    } else if (strcmp(func_name, "Sphere") == 0) {
         *lower = -5.12f;
         *upper = 5.12f;
-    } else if (strcmp(func_name, "styblinski_tang") == 0) {
+    } else if (strcmp(func_name, "Styblinski-Tang") == 0) {
         *lower = -5.0f;
         *upper = 5.0f;
     } else {

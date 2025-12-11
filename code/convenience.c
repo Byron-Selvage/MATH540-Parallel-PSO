@@ -4,6 +4,7 @@
  */
 #include "convenience.h"
 #include <stdlib.h>
+#include <math.h>
 
 /**
  * @brief Set the random seed for reproducible results
