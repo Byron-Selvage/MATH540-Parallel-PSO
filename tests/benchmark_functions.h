@@ -4,8 +4,8 @@
  * 
  * Declares benchmark test functions to test PSO implementations.
  */
-#ifndef TEST_FUNCTIONS_H
-#define TEST_FUNCTIONS_H
+#ifndef BENCHMARK_FUNCTIONS_H
+#define BENCHMARK_FUNCTIONS_H
 
 /**
  * @brief Ackley test function
