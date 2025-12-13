@@ -303,33 +303,56 @@ int main(int argc, char** argv){
 	
 	int nTestsPassed = 0;
 	int nTestsFailed = 0;
+	int unitTestsPassed = 0;
+	int unitTestsFailed = 0;
+	int integrationTestsPassed = 0;
+	int integrationTestsFailed = 0;
 	int testID = 0;
 	int flag, global_flag;
 
 	if (rank == 0) printf("-----PARALLEL PSO TESTS------\n\n");
-
+	
+	// Unit Tests
+	if (rank == 0) printf("--- Unit Tests ---\n");
+	
     flag = testParticleInitialization(testID, rank);
 	// Get max flag value across all processes
 	// This checks if ANY process failed the test
     MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-    if (rank == 0) incrementTestCtr(global_flag, &nTestsPassed, &nTestsFailed, &testID);
+    if (rank == 0) incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
 	
 	flag = testParticleUpdate(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &nTestsPassed, &nTestsFailed, &testID);
+	if (rank == 0) incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
 	
 	flag = testBoundaryConditions(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &nTestsPassed, &nTestsFailed, &testID);
+	if (rank == 0) incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	
+
+
+	// Integration Tests
+	if (rank == 0) printf("\n--- Integration Tests ---\n");
+	testID = 0;  // Reset test ID for integration tests
 	
 	flag = testConvergence(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &nTestsPassed, &nTestsFailed, &testID);
+	if (rank == 0) incrementTestCtr(global_flag, &integrationTestsPassed, &integrationTestsFailed, &testID);
+
+
+
+	// Overall results
+	nTestsPassed = unitTestsPassed + integrationTestsPassed;
+	nTestsFailed = unitTestsFailed + integrationTestsFailed;
 	
 	if (rank == 0) {
 		printf("\n----------SUMMARY----------\n");
-		printf("Tests passed: %d \n",nTestsPassed);
-		printf("Tests failed: %d \n",nTestsFailed);
+		printf("Unit tests passed: %d \n", unitTestsPassed);
+		printf("Unit tests failed: %d \n", unitTestsFailed);
+		printf("Integration tests passed: %d \n", integrationTestsPassed);
+		printf("Integration tests failed: %d \n", integrationTestsFailed);
+		printf("Total tests passed: %d \n", nTestsPassed);
+		printf("Total tests failed: %d \n", nTestsFailed);
 	}
 
 	// Finalize MPI
