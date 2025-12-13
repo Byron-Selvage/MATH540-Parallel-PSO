@@ -257,8 +257,8 @@ int testConvergence(int testID, int rank) {
         get_function_bounds(tests[i].name, &problem.lower_bound, &problem.upper_bound);
 		
 		PSOParams params;
-		params.num_particles = 20;
-		params.max_iters = 5000;
+		params.num_particles = 40;
+		params.max_iters = 100000;
 		params.w = 0.7f;
 		params.c1 = 1.5f;
 		params.c2 = 1.5f;
