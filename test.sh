@@ -16,3 +16,5 @@ module purge
 module load compilers/gcc/12.2.1
 
 make run_parallel_tests
+
+make clean
