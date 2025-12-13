@@ -48,10 +48,10 @@ void find_local_best(Particle* particles, int num_particles, float* best_value, 
  * @param best_value The best value to broadcast
  * @param dim Dimension of the problem
  * @param rank Current process rank
- * @param send_request Pointer to MPI request handle for async operation
+ * @param send_buffer Pre-allocated buffer from pool (size >= dim + 1)
  * @return 0 on success, non-zero on failure
  */
-int async_broadcast_best(float* best_position, float best_value, int dim, int rank, MPI_Request* send_request);
+int async_broadcast_best(float* best_position, float best_value, int dim, int rank, float* send_buffer);
 
 /**
  * @brief Non-blocking check for incoming best solutions from other processes

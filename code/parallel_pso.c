@@ -10,10 +10,12 @@
  * @see https://www.geeksforgeeks.org/machine-learning/particle-swarm-optimization-pso-an-overview/
  */
 #include "parallel_pso.h"
+#include "serial_pso.h"
 #include <stdlib.h>
 #include <string.h>
 #include <float.h>
 #include <math.h>
+#include <stdio.h>
 
 /**
  * @brief Initialize local particles on this MPI process
@@ -22,8 +24,9 @@
  * @param problem Pointer to the optimization problem
  */
 void initialize_local_particles(Particle* particles, int num_particles, OptimizationProblem* problem) {
-    // TODO: Initialize each particle in the local array
-    // Similar to initialize_particle in serial version, but for multiple particles
+    for (int i = 0; i < num_particles; i++) {
+        initialize_particle(&particles[i], problem);
+    }
 }
 
 /**
@@ -35,8 +38,9 @@ void initialize_local_particles(Particle* particles, int num_particles, Optimiza
  * @param params Pointer to the PSO parameters
  */
 void update_local_particles(Particle* particles, int num_particles, float* global_best_position, OptimizationProblem* problem, PSOParams* params) {
-    // TODO: Update each local particle
-    // Should be able to call update_particle from serial_pso.h for each particle (I hope)
+    for (int i = 0; i < num_particles; i++) {
+        update_particle(&particles[i], global_best_position, problem, params);
+    }
 }
 
 /**
@@ -48,13 +52,14 @@ void update_local_particles(Particle* particles, int num_particles, float* globa
  * @param dim Dimension of the problem
  */
 void find_local_best(Particle* particles, int num_particles, float* best_value, float* best_position, int dim) {
-    // TODO: Search through local particles to find the best
-    // Update best_value and best_position if a better solution is found
-
-    // Maybe it would be better to have each process store its own best separately
-    // From the known global best?
-    // Then we would know when we we need to broadcast an update
-    // TODO: THINK MORE 
+    *best_value = FLT_MAX;
+    
+    for (int i = 0; i < num_particles; i++) {
+        if (particles[i].best_value < *best_value) {
+            *best_value = particles[i].best_value;
+            memcpy(best_position, particles[i].best_position, dim * sizeof(float));
+        }
+    }
 }
 
 /**
@@ -63,13 +68,33 @@ void find_local_best(Particle* particles, int num_particles, float* best_value, 
  * @param best_value The best value to broadcast
  * @param dim Dimension of the problem
  * @param rank Current process rank
- * @param send_request Pointer to MPI request handle for async operation
+ * @param send_buffer Pre-allocated buffer from pool (size >= dim + 1)
  * @return 0 on success, non-zero on failure
  */
-int async_broadcast_best(float* best_position, float best_value, int dim, int rank, MPI_Request* send_request) {
-    // TODO: Use MPI to non-blockingly send the best solution
-    // Pack best_position and best_value into a single buffer
-    // Use send_request to track the async operation
+int broadcast_best(float* best_position, float best_value, int dim, int rank, float* send_buffer) {
+    // Pack position and value into buffer
+    // Buffer format: [best_value, position[0], position[1], ..., position[dim-1]]
+    send_buffer[0] = best_value;
+    memcpy(&send_buffer[1], best_position, dim * sizeof(float));
+    
+    // Get MPI size to determine number of processes
+    int size;
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+    
+    // Send to all other processes using non-blocking send
+    // Use tag = rank to identify the sender
+    for (int dest = 0; dest < size; dest++) {
+        if (dest != rank) {
+            MPI_Request req;
+            MPI_Isend(send_buffer, dim + 1, MPI_FLOAT, dest, rank, MPI_COMM_WORLD, &req);
+
+            // Discard request handle - don't want to wait for send to complete
+            // This is ok since the very last step of the main loop is to check for incoming messages
+            // I think
+            MPI_Request_free(&req);
+        }
+    }
+    
     return 0;
 }
 
@@ -82,12 +107,48 @@ int async_broadcast_best(float* best_position, float best_value, int dim, int ra
  * @param size Total number of processes
  * @return Number of updates received
  */
-int async_receive_best(float* global_best_position, float* global_best_value, int dim, int rank, int size) {
-    // TODO: Use MPI_Iprobe to check for incoming messages from other processes
-    // If messages are available, use MPI_Recv to receive them
-    // Update global_best_position and global_best_value if better solutions are received
-    // Return the number of updates processed
-    return 0;
+int receive_best(float* global_best_position, float* global_best_value, int dim, int rank, int size) {
+    int updates_received = 0;
+    int flag;
+    MPI_Status status;
+    
+    // Allocate buffer to receive data
+    float* recv_buffer = (float*)malloc((dim + 1) * sizeof(float));
+    if (!recv_buffer) {
+        return 0;
+    }
+    
+    // Check for messages from all other processes
+    for (int source = 0; source < size; source++) {
+        if (source == rank) {
+            continue;
+        }
+        
+        // Probe to check if message is available from this source
+        MPI_Iprobe(source, source, MPI_COMM_WORLD, &flag, &status);
+        
+        while (flag) {
+            // Message is available, receive it
+            MPI_Recv(recv_buffer, dim + 1, MPI_FLOAT, source, source, MPI_COMM_WORLD, &status);
+            
+            float received_value = recv_buffer[0];
+            
+            // Update global best if received value is better
+            if (received_value < *global_best_value) {
+                *global_best_value = received_value;
+                memcpy(global_best_position, &recv_buffer[1], dim * sizeof(float));
+                updates_received++;
+            }
+            
+            // Check if there are more messages from this source
+            // This could happen if one process is running significantly faster than others
+            // But I doubt it will happen in practice
+            MPI_Iprobe(source, source, MPI_COMM_WORLD, &flag, &status);
+        }
+    }
+    
+    free(recv_buffer);
+    return updates_received;
 }
 
 /**
@@ -98,8 +159,21 @@ int async_receive_best(float* global_best_position, float* global_best_value, in
  * @param best_value Pointer to store the best value found
  * @return 0 on success, non-zero on failure
  * 
- * This function distributes particles across MPI processes and performs PSO optimization
- * without waiting for global synchronization between iterations.
+ * This function distributes particles across MPI processes.
+ * Each process runs iterations of the PSO algorithm on its own subset of particles,
+ * after each iteration, the process sends its best solution if it improved the global best
+ * and checks for incoming best solutions from other processes.
+ * 
+ * This is implemented in a non-blocking manner, allowing each process to
+ * continue running iterations without waiting for other processes to complete their iterations.
+ * 
+ * To communicate improved solutions, we cycle through a pool of send buffers to
+ * allow multiple sends to be in-flight at once, thus avoiding blocking waits.
+ * 
+ * Technically, there could be a memory leak here if one process manages to improve
+ * the global best more than BUFFER_POOL_SIZE times in a row before other processes
+ * have a chance to receive and process them. However, if processes are running
+ * at this significant of a difference in speed, we've already got bigger problems.
  * 
  * @see https://www.geeksforgeeks.org/machine-learning/particle-swarm-optimization-pso-an-overview/
  */
@@ -120,44 +194,146 @@ int parallel_optimize(OptimizationProblem* problem, PSOParams* params, float* be
     
     // Calculate particles per process
     int particles_per_process = params->num_particles / size;
-    if (particles_per_process == 0) {
-        if (rank == 0) {
-            fprintf(stderr, "Error: Use more particles than processes\n");
-        }
+    int remainder = params->num_particles % size;
+    
+    // Distribute remainder particles to first 'remainder' processes
+    if (rank < remainder) {
+        particles_per_process++;
+    }
+    
+    // Allocate memory for local particles
+    Particle* local_particles = (Particle*)malloc(particles_per_process * sizeof(Particle));
+    if (!local_particles) {
         return -1;
     }
     
-    // TODO: Allocate memory for local particles
-    // Particle* local_particles = ...
-    
-    // TODO: Initialize local particles
-    // initialize_local_particles(...)
-    
-    // TODO: Initialize global best tracking variables
-    // float global_best_value = FLT_MAX;
-    // float* global_best_position = ...
-    
-    // TODO: Allocate buffers for asynchronous communication
-    // MPI_Request send_request = MPI_REQUEST_NULL;
-    
-    // TODO: Main optimization loop
-    for (int iter = 0; iter < params->max_iters; iter++) {
-        // TODO: Update local particles
+    // Allocate memory for each particle's arrays
+    for (int i = 0; i < particles_per_process; i++) {
+        local_particles[i].position = (float*)malloc(problem->dim * sizeof(float));
+        local_particles[i].velocity = (float*)malloc(problem->dim * sizeof(float));
+        local_particles[i].best_position = (float*)malloc(problem->dim * sizeof(float));
         
-        // TODO: Find local best
-        
-        // TODO: If local best improved global best, async broadcast it
-        
-        // TODO: Check for incoming updates from other processes (non-blocking)
-        
+        if (!local_particles[i].position || !local_particles[i].velocity || !local_particles[i].best_position) {
+            for (int j = 0; j <= i; j++) {
+                free(local_particles[j].position);
+                free(local_particles[j].velocity);
+                free(local_particles[j].best_position);
+            }
+            free(local_particles);
+            return -1;
+        }
     }
     
-    // TODO: Final synchronization to get true global best
-    // MPI_Allreduce ?
+    // Initialize local particles
+    initialize_local_particles(local_particles, particles_per_process, problem);
     
-    // TODO: Copy results to output parameters
+    // Initialize global best tracking variables
+    float local_best_value;
+    float global_best_value = FLT_MAX;
+    float* local_best_position = (float*)malloc(problem->dim * sizeof(float));
+    float* global_best_position = (float*)malloc(problem->dim * sizeof(float));
     
-    // TODO: Clean up allocated memory
+    if (!local_best_position || !global_best_position) {
+        for (int i = 0; i < particles_per_process; i++) {
+            free(local_particles[i].position);
+            free(local_particles[i].velocity);
+            free(local_particles[i].best_position);
+        }
+        free(local_particles);
+        free(local_best_position);
+        free(global_best_position);
+        return -1;
+    }
+    
+    // Allocate a pool of 10 send buffers
+    float* send_buffer_pool[10];
+    int current_buffer_idx = 0;
+    
+    for (int i = 0; i < 10; i++) {
+        send_buffer_pool[i] = (float*)malloc((problem->dim + 1) * sizeof(float));
+        if (!send_buffer_pool[i]) {
+            for (int j = 0; j < i; j++) {
+                free(send_buffer_pool[j]);
+            }
+            for (int j = 0; j < particles_per_process; j++) {
+                free(local_particles[j].position);
+                free(local_particles[j].velocity);
+                free(local_particles[j].best_position);
+            }
+            free(local_particles);
+            free(local_best_position);
+            free(global_best_position);
+            return -1;
+        }
+    }
+    
+    // Find initial local best
+    find_local_best(local_particles, particles_per_process, &local_best_value, local_best_position, problem->dim);
+    
+    // Initialize global best with local best
+    global_best_value = local_best_value;
+    memcpy(global_best_position, local_best_position, problem->dim * sizeof(float));
+    
+    // Main pso loop
+    for (int iter = 0; iter < params->max_iters; iter++) {
+        // Update local particles with current global best
+        update_local_particles(local_particles, particles_per_process, global_best_position, problem, params);
+        
+        // Find local best after update
+        find_local_best(local_particles, particles_per_process, &local_best_value, local_best_position, problem->dim);
+        
+        // If local best improved global best, broadcast it
+        if (local_best_value < global_best_value) {
+            global_best_value = local_best_value;
+            memcpy(global_best_position, local_best_position, problem->dim * sizeof(float));
+            
+            // Use buffer from pool and rotate
+            float* send_buffer = send_buffer_pool[current_buffer_idx];
+            current_buffer_idx = (current_buffer_idx + 1) % 10;
+            
+            broadcast_best(global_best_position, global_best_value, problem->dim, rank, send_buffer);
+        }
+        
+        // Check for incoming updates from other processes
+        receive_best(global_best_position, &global_best_value, problem->dim, rank, size);
+    }
+    
+    // Final synchronization to get true global best across all processes
+    // First, collect all best values
+    float all_best_values[size];
+    MPI_Allgather(&global_best_value, 1, MPI_FLOAT, all_best_values, 1, MPI_FLOAT, MPI_COMM_WORLD);
+    
+    // Find rank with the best value
+    int best_rank = 0;
+    float final_best_value = all_best_values[0];
+    for (int i = 1; i < size; i++) {
+        if (all_best_values[i] < final_best_value) {
+            final_best_value = all_best_values[i];
+            best_rank = i;
+        }
+    }
+    
+    // Broadcast the best position from the rank with best value
+    if (rank == best_rank) {
+        memcpy(best_position, global_best_position, problem->dim * sizeof(float));
+    }
+    MPI_Bcast(best_position, problem->dim, MPI_FLOAT, best_rank, MPI_COMM_WORLD);
+    
+    // Copy result to output
+    *best_value = final_best_value;
+    
+    // Clean up
+    for (int i = 0; i < BUFFER_POOL_SIZE; i++) {
+        free(send_buffer_pool[i]);
+    }
+    for (int i = 0; i < particles_per_process; i++) {
+        free(local_particles[i].position);
+        free(local_particles[i].velocity);
+        free(local_particles[i].best_position);
+    }
+    free(local_particles);
+    free(local_best_position);
+    free(global_best_position);
     
     return 0;
 }
