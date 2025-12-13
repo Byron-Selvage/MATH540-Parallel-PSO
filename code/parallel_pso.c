@@ -87,11 +87,6 @@ int broadcast_best(float* best_position, float best_value, int dim, int rank, fl
         if (dest != rank) {
             MPI_Request req;
             MPI_Isend(send_buffer, dim + 1, MPI_FLOAT, dest, rank, MPI_COMM_WORLD, &req);
-
-            // Discard request handle - don't want to wait for send to complete
-            // This is ok since the very last step of the main loop is to check for incoming messages
-            // I think
-            MPI_Request_free(&req);
         }
     }
     
@@ -171,7 +166,7 @@ int receive_best(float* global_best_position, float* global_best_value, int dim,
  * allow multiple sends to be in-flight at once, thus avoiding blocking waits.
  * 
  * Technically, there could be a memory leak here if one process manages to improve
- * the global best more than BUFFER_POOL_SIZE times in a row before other processes
+ * the global best more than the size of the buffer pool times in a row before other processes
  * have a chance to receive and process them. However, if processes are running
  * at this significant of a difference in speed, we've already got bigger problems.
  * 
@@ -323,7 +318,7 @@ int parallel_optimize(OptimizationProblem* problem, PSOParams* params, float* be
     *best_value = final_best_value;
     
     // Clean up
-    for (int i = 0; i < BUFFER_POOL_SIZE; i++) {
+    for (int i = 0; i < 10; i++) {
         free(send_buffer_pool[i]);
     }
     for (int i = 0; i < particles_per_process; i++) {

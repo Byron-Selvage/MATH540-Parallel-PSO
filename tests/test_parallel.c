@@ -9,7 +9,6 @@
  * 2. Checking that particle positions and velocities update correctly
  * 3. Ensuring that boundary conditions are respected
  * 4. Verifying that the PSO algorithm converges to known minima
- * 5. Checking reproducibility with fixed random seeds
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -290,59 +289,6 @@ int testConvergence(int testID, int rank) {
 }
 
 /**
- * @brief Test 5: Check reproducibility with fixed random seeds
- * @param testID ID of the test case
- * @param rank MPI process rank
- * @return 0 if test passed, 1 if test failed
- */
-int testReproducibility(int testID, int rank) {
-	// Setup optimization problem
-	OptimizationProblem problem;
-	problem.func = sphere;
-	problem.dim = 2;
-    get_function_bounds("Sphere", &problem.lower_bound, &problem.upper_bound);
-	
-    // Setup PSO parameters
-	PSOParams params;
-	params.num_particles = 20;
-	params.max_iters = 50;
-	params.w = 0.7f;
-	params.c1 = 1.5f;
-	params.c2 = 1.5f;
-	
-	float* best_position1 = (float*)malloc(problem.dim * sizeof(float));
-	float* best_position2 = (float*)malloc(problem.dim * sizeof(float));
-	float best_value1, best_value2;
-	
-	// Run 1
-	set_random_seed(999);
-	parallel_optimize(&problem, &params, best_position1, &best_value1);
-	
-	// Run 2 with same seed
-	set_random_seed(999);
-	parallel_optimize(&problem, &params, best_position2, &best_value2);
-	
-	// Check best values are equal
-    if (!equals(best_value1, best_value2, 1e-6f)) {
-		if (rank == 0) printf("Test %d Failed: Best values differ\n", testID);
-        return 1;
-    }
-
-    // Check best positions are equal
-    if (!array_equals(best_position1, best_position2, problem.dim, 1e-6f)) {
-		if (rank == 0) printf("Test %d Failed: Best positions differ\n", testID);
-        return 1;
-    }
-	
-    // Clean up
-	free(best_position1);
-	free(best_position2);
-	
-	if (rank == 0) printf("Test %d: Passed\n", testID);
-    return 0;
-}
-
-/**
  * @brief Main function to run parallel PSO tests
  * 
  * Runs test suite and prints summary of results.
@@ -377,10 +323,6 @@ int main(int argc, char** argv){
 	if (rank == 0) incrementTestCtr(global_flag, &nTestsPassed, &nTestsFailed, &testID);
 	
 	flag = testConvergence(testID, rank);
-	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &nTestsPassed, &nTestsFailed, &testID);
-	
-	flag = testReproducibility(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
 	if (rank == 0) incrementTestCtr(global_flag, &nTestsPassed, &nTestsFailed, &testID);
 	

@@ -10,10 +10,13 @@
 #SBATCH -o "results/test.out"
 #SBATCH -e "results/test.err"
 
+echo "Job ran on: $SLURM_NODELIST"
+
 mkdir -p results
 
 module purge
 module load compilers/gcc/12.2.1
+module load mpi/openmpi/gcc/4.1.6
 
 make run_parallel_tests
 
