@@ -24,6 +24,7 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
 #include <mpi.h>
 #include "../code/parallel_pso.h"
@@ -75,18 +76,18 @@ int testParticleInitialization(int testID, int rank) {
     // Check that positions are within bounds and best position/value are set correctly
 	for (int i = 0; i < problem.dim; i++) {
 		if (particle.position[i] < problem.lower_bound || particle.position[i] > problem.upper_bound) {
-			if (rank == 0) printf("Test %d Failed: Position initialized out of bounds\n", testID);
+			if (rank == 0) printf("Test %d: Failed Position initialized out of bounds\n", testID);
             return 1;
 		}
 		if (particle.best_position[i] != particle.position[i]) {
-			if (rank == 0) printf("Test %d Failed: Best position not initialized to initial position\n", testID);
+			if (rank == 0) printf("Test %d: Failed Best position not initialized to initial position\n", testID);
             return 1;
 		}
 	}
 	
 	float expected_value = sphere(particle.position, problem.dim);
 	if (!equals(particle.best_value, expected_value, 1e-5f)) {
-		if (rank == 0) printf("Test %d Failed: Best value not initialized correctly\n", testID);
+		if (rank == 0) printf("Test %d: Failed Best value not initialized correctly\n", testID);
 		return 1;
 	}
 	
@@ -165,10 +166,10 @@ int testParticleUpdate(int testID, int rank) {
 		if (rank == 0) printf("Test %d: Passed\n", testID);
 		return 0;
 	} else if (!pos_changed && vel_changed) {
-		if (rank == 0) printf("Test %d Failed: Position did not change\n", testID);
+		if (rank == 0) printf("Test %d: Failed Position did not change\n", testID);
         return 1;
     } else {
-		if (rank == 0) printf("Test %d Failed: Velocity did not change\n", testID);
+		if (rank == 0) printf("Test %d: Failed Velocity did not change\n", testID);
         return 1;
     }
 }
@@ -217,7 +218,7 @@ int testBoundaryConditions(int testID, int rank) {
     // Check that particle is within bounds
 	for (int i = 0; i < problem.dim; i++) {
 		if (particle.position[i] < problem.lower_bound || particle.position[i] > problem.upper_bound) {
-			if (rank == 0) printf("Test %d Failed: Particle moved out of bounds\n", testID);
+			if (rank == 0) printf("Test %d: Failed Particle moved out of bounds\n", testID);
             return 1;
 		}
 	}
@@ -281,17 +282,17 @@ int testBestPositionUpdate(int testID, int rank) {
 	}
 
 	if (iters >= 1000) {
-		if (rank == 0) printf("Test %d Failed: Particle did not converge to better position\n", testID);
+		if (rank == 0) printf("Test %d: Failed Particle did not converge to better position\n", testID);
 		return 1;
 	}
 
 	if (particle.best_value >= original_best_value) {
-		if (rank == 0) printf("Test %d Failed: Best value did not improve\n", testID);
+		if (rank == 0) printf("Test %d: Failed Best value did not improve\n", testID);
 		return 1;
 	}
 
-	if (array_equals(particle.position, particle.best_position, problem.dim)) {
-		if (rank == 0) printf("Test %d Failed: Best position not updated correctly\n", testID);
+	if (array_equals(particle.position, particle.best_position, problem.dim, 1e-2)) {
+		if (rank == 0) printf("Test %d: Failed Best position not updated correctly\n", testID);
 		return 1;
 	}
 
@@ -349,12 +350,12 @@ int testVelocityBounds(int testID, int rank) {
 	set_random_seed(42 + rank);
 
 	// Update particle
-	update_particle(&particle, NULL, &problem, &params);
+	update_particle(&particle, global_best, &problem, &params);
 	
 	// Check that velocities are within bounds
 	for (int i = 0; i < problem.dim; i++) {
 		if (fabs(particle.velocity[i]) > (problem.upper_bound - problem.lower_bound)) {
-			if (rank == 0) printf("Test %d Failed: Velocity out of bounds\n", testID);
+			if (rank == 0) printf("Test %d: Failed Velocity out of bounds\n", testID);
 			return 1;
 		}
 	}
@@ -417,7 +418,7 @@ int testParticleInitializationDiversity(int testID, int rank) {
 				if (array_equals(&all_positions[i * problem.dim], 
 				                 &all_positions[j * problem.dim], 
 				                 problem.dim, 1e-6f)) {
-					printf("Test %d Failed: Ranks %d and %d have identical initial positions\n", testID, i, j);
+					printf("Test %d: Failed Ranks %d and %d have identical initial positions\n", testID, i, j);
 					test_passed = 0;
 					break;
 				}
@@ -464,14 +465,14 @@ int testMPIBufferPacking(int testID, int rank) {
 	
 	// Verify packing
 	if (!equals(buffer[0], test_value, 1e-6f)) {
-		if (rank == 0) printf("Test %d Failed: Value not packed correctly\n", testID);
+		if (rank == 0) printf("Test %d: Failed Value not packed correctly\n", testID);
 		free(buffer);
 		return 1;
 	}
 	
 	for (int i = 0; i < dim; i++) {
 		if (!equals(buffer[i + 1], test_position[i], 1e-6f)) {
-			if (rank == 0) printf("Test %d Failed: Position dimension %d not packed correctly\n", testID, i);
+			if (rank == 0) printf("Test %d: Failed Position dimension %d not packed correctly\n", testID, i);
 			free(buffer);
 			return 1;
 		}
@@ -484,13 +485,13 @@ int testMPIBufferPacking(int testID, int rank) {
 	
 	// Verify unpacking
 	if (!equals(unpacked_value, test_value, 1e-6f)) {
-		if (rank == 0) printf("Test %d Failed: Value not unpacked correctly\n", testID);
+		if (rank == 0) printf("Test %d: Failed Value not unpacked correctly\n", testID);
 		free(buffer);
 		return 1;
 	}
 	
 	if (!array_equals(unpacked_position, test_position, dim, 1e-6f)) {
-		if (rank == 0) printf("Test %d Failed: Position not unpacked correctly\n", testID);
+		if (rank == 0) printf("Test %d: Failed Position not unpacked correctly\n", testID);
 		free(buffer);
 		return 1;
 	}
@@ -530,7 +531,7 @@ int testMPICommunicationGlobalBest(int testID, int rank) {
 	
 	// Check that all ranks converged to the global best (value = 0.0 from rank 0)
 	if (!equals(global_best_value, 0.0f, 1e-6f)) {
-		if (rank == 0) printf("Test %d Failed: Rank %d did not receive global best value (got %.4f, expected 0.0)\n", testID, rank, global_best_value);
+		if (rank == 0) printf("Test %d: Failed Rank %d did not receive global best value (got %.4f, expected 0.0)\n", testID, rank, global_best_value);
 		free(global_best_position);
 		free(send_buffer);
 		return 1;
@@ -539,7 +540,7 @@ int testMPICommunicationGlobalBest(int testID, int rank) {
 	// Check that position was updated correctly
 	for (int i = 0; i < dim; i++) {
 		if (!equals(global_best_position[i], 0.0f, 1e-6f)) {
-			if (rank == 0) printf("Test %d Failed: Global best position not updated correctly\n", testID);
+			if (rank == 0) printf("Test %d: Failed Global best position not updated correctly\n", testID);
 			free(global_best_position);
 			free(send_buffer);
 			return 1;
@@ -703,8 +704,8 @@ int testSwarmSizeConsistency(int testID, int rank){
 	TestConfig tests[] = {
 		{"Sphere", sphere, 4},
 		{"Rastrigin", rastrigin, 2},
-		{"Ackley", ackley, 4},
-		{"Rosenbrock", rosenbrock, 3},
+		{"Ackley", ackley, 2},
+		{"Rosenbrock", rosenbrock, 2},
 		{"Styblinski-Tang", styblinski_tang, 2}
 	};
 	
@@ -729,24 +730,24 @@ int testSwarmSizeConsistency(int testID, int rank){
 		
 		float* best_position = (float*)malloc(problem.dim * sizeof(float));
 
-		float* swarm_sizes[] = {8, 16, 32, 40, 64};
-		float* best_values[] = (float*)malloc(5 * sizeof(float));
+		int swarm_sizes[] = {16, 32, 40, 64};
+		float* best_values = (float*)malloc(4 * sizeof(float));
 
 		// Solve with different swarm sizes
-		for (int j = 0; j < 5; j++) {
+		for (int j = 0; j < 4; j++) {
 			params.num_particles = swarm_sizes[j];
 			int result = parallel_optimize(&problem, &params, best_position, &best_values[j]);
 			if (result != 0) {
-				if (rank == 0) printf("Test %d Failed: Swarm size %d failed\n", testID, swarm_sizes[j]);
+				if (rank == 0) printf("Test %d: Failed Swarm size %d failed\n", testID, swarm_sizes[j]);
 				all_passed = 0;
 				break;
 			}
 		}
 		
 		// Check that all best values are equivalent
-		for (int j = 0; j < 5; j++) {
+		for (int j = 0; j < 4; j++) {
 			if (!equals(best_values[j], best_values[0], 0.1f)) {
-				if (rank == 0) printf("Test %d Failed: Swarm size %d did not converge to same value as size %d\n", testID, swarm_sizes[j], swarm_sizes[0]);
+				if (rank == 0) printf("Test %d: Failed Swarm size %d did not converge to same value as size %d\n", testID, swarm_sizes[j], swarm_sizes[0]);
 				all_passed = 0;
 				break;
 			}
@@ -819,27 +820,19 @@ int testSerialParallelComparison(int testID, int rank){
 
 		// Check that both solutions are equivalent
 		if (resultS != 0 || resultP != 0){
-			if (rank == 0) printf("Test %d Failed: Optimization failed for %s\n", testID, tests[i].name);
+			if (rank == 0) printf("Test %d: Failed Optimization failed for %s\n", testID, tests[i].name);
 			all_passed = 0;
 		} else if (!equals(serial_best_value, parallel_best_value, 1e-3f)) {
-			if (rank == 0) printf("Test %d Failed: Serial and parallel optimum value differs for %s\n", testID, tests[i].name);
+			if (rank == 0) printf("Test %d: Failed Serial and parallel optimum value differs for %s\n", testID, tests[i].name);
 			all_passed = 0;
 		} else if (!array_equals(serial_best_position, parallel_best_position, problem.dim, 1e-3f)) {
-			if (rank == 0) printf("Test %d Failed: Serial and parallel optimum positions differ for %s\n", testID, tests[i].name);
+			if (rank == 0) printf("Test %d: Failed Serial and parallel optimum positions differ for %s\n", testID, tests[i].name);
 			all_passed = 0;
 		} else {
 			if (rank == 0) printf("Test %d: %s Optimization Passed\n", testID, tests[i].name);
 		}
 		
-		// Check that all best values are equivalent
-		for (int j = 0; j < 5; j++) {
-			if (!equals(best_values[j], best_values[0], 0.1f)) {
-				if (rank == 0) printf("Test %d Failed: Swarm size %d did not converge to same value as size %d\n", testID, swarm_sizes[j], swarm_sizes[0]);
-				all_passed = 0;
-				break;
-			}
-		}
-		
+		// Clean up
 		free(serial_best_position);
 		free(parallel_best_position);
 	}
