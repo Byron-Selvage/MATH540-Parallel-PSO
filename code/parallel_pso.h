@@ -51,7 +51,7 @@ void find_local_best(Particle* particles, int num_particles, float* best_value, 
  * @param send_buffer Pre-allocated buffer from pool (size >= dim + 1)
  * @return 0 on success, non-zero on failure
  */
-int async_broadcast_best(float* best_position, float best_value, int dim, int rank, float* send_buffer);
+int broadcast_best(float* best_position, float best_value, int dim, int rank, float* send_buffer);
 
 /**
  * @brief Non-blocking check for incoming best solutions from other processes
@@ -62,7 +62,7 @@ int async_broadcast_best(float* best_position, float best_value, int dim, int ra
  * @param size Total number of processes
  * @return Number of updates received
  */
-int async_receive_best(float* global_best_position, float* global_best_value, int dim, int rank, int size);
+int receive_best(float* global_best_position, float* global_best_value, int dim, int rank, int size);
 
 /**
  * @brief Perform asynchronous parallel Particle Swarm Optimization using MPI
