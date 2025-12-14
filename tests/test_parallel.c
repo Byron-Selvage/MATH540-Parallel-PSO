@@ -38,7 +38,7 @@ void incrementTestCtr(int flag, int *nTestsPassed, int *nTestsFailed, int *testI
 };
 
 /**
- * @brief Test 1: Verify that particle initialization is correct
+ * @brief Unit Test 1/8: Verify that particle initialization is correct
  * @param testID ID of the test case
  * @param rank MPI process rank
  * @return 0 if test passed, 1 if test failed
@@ -89,7 +89,7 @@ int testParticleInitialization(int testID, int rank) {
 }
 
 /**
- * @brief Test 2: Check that particle positions and velocities are updated correctly
+ * @brief Unit Test 2/8: Check that particle positions and velocities are updated correctly
  * @param testID ID of the test case
  * @param rank MPI process rank
  * @return 0 if test passed, 1 if test failed
@@ -162,7 +162,7 @@ int testParticleUpdate(int testID, int rank) {
 }
 
 /**
- * @brief Test 3: Ensure that boundary conditions are respected
+ * @brief Unit Test 3/8: Ensure that boundary conditions are respected
  * @param testID ID of the test case
  * @param rank MPI process rank
  * @return 0 if test passed, 1 if test failed
@@ -221,14 +221,68 @@ int testBoundaryConditions(int testID, int rank) {
 }
 
 /**
- * @brief Test 4: Check PSO convergence on all benchmark functions
+ * @brief Unit Test 4/8: Ensure best position and value update correctly
+ * @param testID ID of the test case
+ * @param rank MPI process rank
+ * @return 0 if test passed, 1 if test failed
+ */
+int testBestPositionUpdate(int testID, int rank) {
+	// TODO: Implement best position and value update test
+	return 0;
+}
+
+/**
+ * @brief Unit Test 5/8: Ensure particle velocity is bounded
+ * @param testID ID of the test case
+ * @param rank MPI process rank
+ * @return 0 if test passed, 1 if test failed
+ */
+int testVelocityBounds(int testID, int rank) {
+	// TODO: Implement velocity bounds test
+	return 0;
+}
+
+/**
+ * @brief Unit Test 6/8: Ensure processes initialize particles to different positions
+ * @param testID ID of the test case
+ * @return 0 if test passed, 1 if test failed
+ */
+int testParticleInitializationDiversity(int testID, int rank) {
+	// TODO: Implement particle initialization diversity test
+	return 0;
+}
+
+/**
+ * @brief Unit Test 7/8: Check MPI Communication buffer packing and unpacking
+ * @param testID ID of the test case
+ * @param rank MPI process rank
+ * @return 0 if test passed, 1 if test failed
+ */
+int testMPIBufferPacking(int testID, int rank) {
+	// TODO: Implement MPI buffer packing and unpacking test
+	return 0;
+}
+
+/**
+ * @brief Unit Test 8/8: Ensure MPI communication updates global best correctly
+ * @param testID ID of the test case
+ * @param rank MPI process rank
+ * @return 0 if test passed, 1 if test failed
+ */
+int testMPICommunicationGlobalBest(int testID, int rank) {
+	// TODO: Implement MPI communication global best test
+	return 0;
+}
+
+/**
+ * @brief Integration Test 1/4: Check PSO convergence to the optimum value on all benchmark functions
  * @param testID ID of the test case
  * @param rank MPI process rank
  * @return Number of failed tests (0-5)
  * 
  * Note: This is five tests, one for each benchmark function.
  */
-int testConvergence(int testID, int rank) {
+int testConvergenceToOptimumValue(int testID, int rank) {
 	// Test configuration for each function
 	typedef struct {
 		const char* name;
@@ -289,6 +343,40 @@ int testConvergence(int testID, int rank) {
 }
 
 /**
+ * @brief Integration Test 2/4: Check PSO convergence to the known optimum point on all benchmark functions
+ * @param testID ID of the test case
+ * @param rank MPI process rank
+ * @return Number of failed tests (0-5)
+ */
+int testConvergenceToOptimumPoint(int testID, int rank){
+	// TODO: Implement convergence to optimum point test
+	// This should be almost identical to testConvergenceToOptimumValue
+	// but check if the best position is close to the known optimum point
+	// (rather than falling into a local min with a close value to the true optimum val)
+	return 0;
+}
+
+/**
+ * @brief Integration Test 3.4: Check PSO convergence is consistent with different swarm sizes
+ * @param testID ID of the test case
+ * @param rank MPI process rank
+ */
+int testSwarmSizeConsistency(int testID, int rank){
+	// TODO: Implement swarm size consistency test
+	return 0;
+}
+
+/**
+ * @brief Integration Test 4/4: Compare serial and parallel PSO results
+ * @param testID ID of the test case
+ * @param rank MPI process rank
+ */
+int testSerialParallelComparison(int testID, int rank){
+	// TODO: Implement serial and parallel PSO comparison
+	return 0;
+}
+
+/**
  * @brief Main function to run parallel PSO tests
  * 
  * Runs test suite and prints summary of results.
@@ -333,9 +421,9 @@ int main(int argc, char** argv){
 
 	// Integration Tests
 	if (rank == 0) printf("\n--- Integration Tests ---\n");
-	testID = 0;  // Reset test ID for integration tests
+	testID = 0;
 	
-	flag = testConvergence(testID, rank);
+	flag = testConvergenceToOptimumValue(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
 	if (rank == 0) incrementTestCtr(global_flag, &integrationTestsPassed, &integrationTestsFailed, &testID);
 
