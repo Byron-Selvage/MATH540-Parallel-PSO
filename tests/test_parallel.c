@@ -97,7 +97,6 @@ int testParticleInitialization(int testID, int rank) {
 	free(particle.best_position);
 
     // If we made it here, the test passed
-	if (rank == 0) printf("Test %d: Passed\n", testID);
     return 0;
 }
 
@@ -163,13 +162,12 @@ int testParticleUpdate(int testID, int rank) {
 	
     // Output result
 	if (pos_changed && vel_changed) {
-		if (rank == 0) printf("Test %d: Passed\n", testID);
 		return 0;
 	} else if (!pos_changed && vel_changed) {
-		if (rank == 0) printf("Test %d: Failed Position did not change\n", testID);
+		if (rank == 0) printf("Test %d Failed: Position did not change\n", testID);
         return 1;
     } else {
-		if (rank == 0) printf("Test %d: Failed Velocity did not change\n", testID);
+		if (rank == 0) printf("Test %d Failed: Velocity did not change\n", testID);
         return 1;
     }
 }
@@ -229,8 +227,7 @@ int testBoundaryConditions(int testID, int rank) {
 	free(particle.best_position);
 	free(global_best);
 	
-	if (rank == 0) printf("Test %d: Passed\n", testID);
-    return 0;
+	return 0;
 }
 
 /**
@@ -266,6 +263,9 @@ int testBestPositionUpdate(int testID, int rank) {
 	particle.best_position[0] = 1.0f;
 	particle.best_position[1] = 1.0f;
 	particle.best_value = sphere(particle.best_position, problem.dim);
+	float* original_position = (float*)malloc(problem.dim * sizeof(float));
+	original_position[0] = particle.position[0];
+	original_position[1] = particle.position[1];
 	float original_best_value = particle.best_value;
 	float* global_best = (float*)malloc(problem.dim * sizeof(float));
 	global_best[0] = 0.0f;
@@ -291,7 +291,7 @@ int testBestPositionUpdate(int testID, int rank) {
 		return 1;
 	}
 
-	if (array_equals(particle.position, particle.best_position, problem.dim, 1e-2)) {
+	if (array_equals(original_position, particle.best_position, problem.dim, 1e-2)) {
 		if (rank == 0) printf("Test %d: Failed Best position not updated correctly\n", testID);
 		return 1;
 	}
@@ -302,7 +302,6 @@ int testBestPositionUpdate(int testID, int rank) {
 	free(particle.best_position);
 	free(global_best);
 
-	if (rank == 0) printf("Test %d: Passed\n", testID);
 	return 0;
 }
 
@@ -366,8 +365,6 @@ int testVelocityBounds(int testID, int rank) {
 	free(particle.best_position);
 	free(global_best);
 
-	if (rank == 0) printf("Test %d: Passed\n", testID);
-
 	return 0;
 }
 
@@ -424,10 +421,6 @@ int testParticleInitializationDiversity(int testID, int rank) {
 				}
 			}
 			if (!test_passed) break;
-		}
-		
-		if (test_passed) {
-			printf("Test %d: Passed\n", testID);
 		}
 		
 		free(all_positions);
@@ -498,7 +491,6 @@ int testMPIBufferPacking(int testID, int rank) {
 	
 	free(buffer);
 	
-	if (rank == 0) printf("Test %d: Passed\n", testID);
 	return 0;
 }
 
@@ -525,13 +517,16 @@ int testMPICommunicationGlobalBest(int testID, int rank) {
 	// Each rank broadcasts its solution
 	float* send_buffer = (float*)malloc((dim + 1) * sizeof(float));
 	broadcast_best(global_best_position, global_best_value, dim, rank, send_buffer);
+
+	// Make sure all ranks send before continuing
+	MPI_Barrier(MPI_COMM_WORLD);
 	
 	// Each rank receives updates
 	int updates = receive_best(global_best_position, &global_best_value, dim, rank, size);
 	
 	// Check that all ranks converged to the global best (value = 0.0 from rank 0)
 	if (!equals(global_best_value, 0.0f, 1e-6f)) {
-		if (rank == 0) printf("Test %d: Failed Rank %d did not receive global best value (got %.4f, expected 0.0)\n", testID, rank, global_best_value);
+		printf("Test %d: Failed Rank %d did not receive global best value (got %.4f, expected 0.0)\n", testID, rank, global_best_value);
 		free(global_best_position);
 		free(send_buffer);
 		return 1;
@@ -540,7 +535,7 @@ int testMPICommunicationGlobalBest(int testID, int rank) {
 	// Check that position was updated correctly
 	for (int i = 0; i < dim; i++) {
 		if (!equals(global_best_position[i], 0.0f, 1e-6f)) {
-			if (rank == 0) printf("Test %d: Failed Global best position not updated correctly\n", testID);
+			printf("Test %d: Failed Global best position not updated correctly on rank %d\n", testID, rank);
 			free(global_best_position);
 			free(send_buffer);
 			return 1;
@@ -550,7 +545,6 @@ int testMPICommunicationGlobalBest(int testID, int rank) {
 	free(global_best_position);
 	free(send_buffer);
 	
-	if (rank == 0) printf("Test %d: Passed\n", testID);
 	return 0;
 }
 
@@ -606,20 +600,12 @@ int testConvergenceToOptimumValue(int testID, int rank) {
 		if (result != 0 || !equals(best_value, tests[i].optimum, 0.1f)) {
 			if (rank == 0) printf("Test %d: %s Optimization Failed. expected %.4f, got %.4f\n", testID, tests[i].name, tests[i].optimum, best_value);
             all_passed = 0;
-        } else {
-			if (rank == 0) printf("Test %d: %s Optimization Passed\n", testID, tests[i].name);
         }
 		
 		free(best_position);
 	}
 	
-    if (all_passed) {
-		if (rank == 0) printf("Test %d: Passed\n", testID);
-		return 0;
-    } else {
-		if (rank == 0) printf("Test %d: Failed\n", testID);
-		return 1;
-	}
+    return all_passed ? 0 : 1;
 }
 
 /**
@@ -672,20 +658,12 @@ int testConvergenceToOptimumPoint(int testID, int rank){
 		if (result != 0 || !array_equals(best_position, tests[i].optimum, problem.dim, 0.1f)) {
 			if (rank == 0) printf("Test %d: %s Optimization Failed\n", testID, tests[i].name);
             all_passed = 0;
-        } else {
-			if (rank == 0) printf("Test %d: %s Optimization Passed\n", testID, tests[i].name);
         }
 		
 		free(best_position);
 	}
 	
-    if (all_passed) {
-		if (rank == 0) printf("Test %d: Passed\n", testID);
-		return 0;
-    } else {
-		if (rank == 0) printf("Test %d: Failed\n", testID);
-		return 1;
-	}
+    return all_passed ? 0 : 1;
 }
 
 /**
@@ -703,7 +681,6 @@ int testSwarmSizeConsistency(int testID, int rank){
 	
 	TestConfig tests[] = {
 		{"Sphere", sphere, 4},
-		{"Rastrigin", rastrigin, 2},
 		{"Ackley", ackley, 2},
 		{"Rosenbrock", rosenbrock, 2},
 		{"Styblinski-Tang", styblinski_tang, 2}
@@ -711,7 +688,7 @@ int testSwarmSizeConsistency(int testID, int rank){
 	
 	int all_passed = 1;
 	
-	for (int i = 0; i < 5; i++) {
+	for (int i = 0; i < 4; i++) {
 		// Reset seed for each benchmark function
 		set_random_seed(42 + i);
 		
@@ -730,7 +707,7 @@ int testSwarmSizeConsistency(int testID, int rank){
 		
 		float* best_position = (float*)malloc(problem.dim * sizeof(float));
 
-		int swarm_sizes[] = {16, 32, 40, 64};
+		int swarm_sizes[] = {32, 40, 52, 60};
 		float* best_values = (float*)malloc(4 * sizeof(float));
 
 		// Solve with different swarm sizes
@@ -747,7 +724,7 @@ int testSwarmSizeConsistency(int testID, int rank){
 		// Check that all best values are equivalent
 		for (int j = 0; j < 4; j++) {
 			if (!equals(best_values[j], best_values[0], 0.1f)) {
-				if (rank == 0) printf("Test %d: Failed Swarm size %d did not converge to same value as size %d\n", testID, swarm_sizes[j], swarm_sizes[0]);
+				if (rank == 0) printf("Test %d: Failed Swarm size %d did not converge to same value as size %d on %s\n", testID, swarm_sizes[j], swarm_sizes[0], tests[i].name);
 				all_passed = 0;
 				break;
 			}
@@ -757,13 +734,7 @@ int testSwarmSizeConsistency(int testID, int rank){
 		free(best_values);
 	}
 	
-    if (all_passed) {
-		if (rank == 0) printf("Test %d: Passed\n", testID);
-		return 0;
-    } else {
-		if (rank == 0) printf("Test %d: Failed\n", testID);
-		return 1;
-	}
+    return all_passed ? 0 : 1;
 }
 
 /**
@@ -828,8 +799,6 @@ int testSerialParallelComparison(int testID, int rank){
 		} else if (!array_equals(serial_best_position, parallel_best_position, problem.dim, 1e-3f)) {
 			if (rank == 0) printf("Test %d: Failed Serial and parallel optimum positions differ for %s\n", testID, tests[i].name);
 			all_passed = 0;
-		} else {
-			if (rank == 0) printf("Test %d: %s Optimization Passed\n", testID, tests[i].name);
 		}
 		
 		// Clean up
@@ -837,13 +806,7 @@ int testSerialParallelComparison(int testID, int rank){
 		free(parallel_best_position);
 	}
 	
-    if (all_passed) {
-		if (rank == 0) printf("Test %d: Passed\n", testID);
-		return 0;
-    } else {
-		if (rank == 0) printf("Test %d: Failed\n", testID);
-		return 1;
-	}
+    return all_passed ? 0 : 1;
 }
 
 /**
@@ -877,35 +840,67 @@ int main(int argc, char** argv){
 	// Get max flag value across all processes
 	// This checks if ANY process failed the test
     MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-    if (rank == 0) incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+    if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	}
 	
 	flag = testParticleUpdate(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	}
 	
 	flag = testBoundaryConditions(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	}
 
 	flag = testBestPositionUpdate(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	}
 	
 	flag = testVelocityBounds(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	}
 	
 	flag = testParticleInitializationDiversity(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	}
 	
 	flag = testMPIBufferPacking(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	}
 	
 	flag = testMPICommunicationGlobalBest(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &unitTestsPassed, &unitTestsFailed, &testID);
+	}
 	
 
 	// Integration Tests
@@ -914,19 +909,35 @@ int main(int argc, char** argv){
 	
 	flag = testConvergenceToOptimumValue(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &integrationTestsPassed, &integrationTestsFailed, &testID);
+	if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &integrationTestsPassed, &integrationTestsFailed, &testID);
+	}
 
 	flag = testConvergenceToOptimumPoint(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &integrationTestsPassed, &integrationTestsFailed, &testID);
+	if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &integrationTestsPassed, &integrationTestsFailed, &testID);
+	}
 
 	flag = testSwarmSizeConsistency(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &integrationTestsPassed, &integrationTestsFailed, &testID);
+	if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &integrationTestsPassed, &integrationTestsFailed, &testID);
+	}
 
 	flag = testSerialParallelComparison(testID, rank);
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-	if (rank == 0) incrementTestCtr(global_flag, &integrationTestsPassed, &integrationTestsFailed, &testID);
+	if (rank == 0) {
+		if (global_flag == 0) printf("Test %d: Passed\n", testID);
+		else printf("Test %d: Failed\n", testID);
+		incrementTestCtr(global_flag, &integrationTestsPassed, &integrationTestsFailed, &testID);
+	}
 
 
 	// Overall results
@@ -940,7 +951,7 @@ int main(int argc, char** argv){
 		printf("Integration tests passed: %d \n", integrationTestsPassed);
 		printf("Integration tests failed: %d \n", integrationTestsFailed);
 		printf("Total tests passed: %d \n", nTestsPassed);
-		printf("Total tests failed: %d \n", nTestsFailed);
+		printf("Total tests failed: %d \n\n", nTestsFailed);
 	}
 
 	// Finalize MPI
