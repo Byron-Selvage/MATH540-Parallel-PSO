@@ -2,13 +2,25 @@
  * @file test_parallel.c
  * @brief Test suite for parallel PSO implementation
  * 
- * Checks that the parallel PSO implementation is performing
- * as expected on benchmark functions by: 
+ * This test suite validates the parallel PSO implementation using MPI.
+ * Tests are organized into unit tests (individual components) and 
+ * integration tests (full parallel_optimize function).
  * 
- * 1. Validating particles initialize correctly
- * 2. Checking that particle positions and velocities update correctly
- * 3. Ensuring that boundary conditions are respected
- * 4. Verifying that the PSO algorithm converges to known minima
+ * Unit Tests (8):
+ *   1. Particle Initialization - validates particles initialize within bounds
+ *   2. Particle Update - checks position/velocity updates work correctly
+ *   3. Boundary Conditions - ensures particles respect domain boundaries
+ *   4. Best Position Update - verifies personal best tracking
+ *   5. Velocity Bounds - checks velocity clamping behavior
+ *   6. Initialization Diversity - ensures different ranks initialize differently
+ *   7. MPI Buffer Packing - validates communication buffer format
+ *   8. MPI Communication - tests async communication updates global best
+ * 
+ * Integration Tests (4):
+ *   1. Convergence to Optimum Value - tests the algorithm converges to the known optimum value on benchmark functions
+ *   2. Convergence to Optimum Point - tests the algorithm converges to the known optimum point on benchmark functions
+ *   3. Swarm Size Consistency - checks behavior with different swarm sizes
+ *   4. Serial/Parallel Comparison - compares serial and parallel results
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -923,7 +935,7 @@ int main(int argc, char** argv){
 	MPI_Allreduce(&flag, &global_flag, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
 	if (rank == 0) incrementTestCtr(global_flag, &integrationTestsPassed, &integrationTestsFailed, &testID);
 
-	
+
 	// Overall results
 	nTestsPassed = unitTestsPassed + integrationTestsPassed;
 	nTestsFailed = unitTestsFailed + integrationTestsFailed;
