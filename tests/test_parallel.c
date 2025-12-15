@@ -816,6 +816,10 @@ int testSerialParallelComparison(int testID, int rank){
  * @param dim Problem dimension 
  */
 void timingTestParallelOptimize(int rank, int num_particles) {
+
+	int size;
+	MPI_Comm_size(MPI_COMM_WORLD, &size);
+
     // Example: Sphere function
     OptimizationProblem problem;
     problem.func = sphere;
