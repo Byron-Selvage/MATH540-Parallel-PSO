@@ -810,6 +810,50 @@ int testSerialParallelComparison(int testID, int rank){
 }
 
 /**
+ * @brief Timing test for parallel_optimize (for strong and weak scalability)
+ * @param rank MPI rank
+ * @param num_particles Number of particles (for weak/strong scaling)
+ * @param dim Problem dimension 
+ */
+void timingTestParallelOptimize(int rank, int num_particles) {
+    // Example: Sphere function
+    OptimizationProblem problem;
+    problem.func = sphere;
+    problem.dim = 4;
+    get_function_bounds("Sphere", &problem.lower_bound, &problem.upper_bound);
+
+    PSOParams params;
+    params.num_particles = num_particles;
+    params.max_iters = 1000; 
+    params.w = 0.7f;
+    params.c1 = 1.5f;
+    params.c2 = 1.5f;
+
+    float* best_position = (float*)malloc(problem.dim * sizeof(float));
+    float best_value;
+
+    MPI_Barrier(MPI_COMM_WORLD); // Synchronize before timing
+    double t0 = MPI_Wtime();
+
+    int result = parallel_optimize(&problem, &params, best_position, &best_value);
+
+    MPI_Barrier(MPI_COMM_WORLD); // Synchronize after timing
+    double t1 = MPI_Wtime();
+
+    if (rank == 0) {
+        if (result == 0) {
+            printf("[TIMING] dim=%d, particles=%d, iters=%d, best_value=%f\n",
+                problem.dim, params.num_particles, params.max_iters, best_value);
+            printf("[TIMING] time=%f sec\n for %d ranks\n", t1 - t0, size);
+        } else {
+            printf("[TIMING] parallel_optimize failed!\n");
+        }
+    }
+
+    free(best_position);
+}
+
+/**
  * @brief Main function to run parallel PSO tests
  * 
  * Runs test suite and prints summary of results.
