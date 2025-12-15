@@ -8,5 +8,9 @@ run_parallel_tests:
 	mpicc tests/test_parallel.c tests/benchmark_functions.c code/convenience.c code/serial_pso.c code/parallel_pso.c -o build/test_parallel -lm
 	mpirun ./build/test_parallel
 
+build_parallel:
+	mkdir -p build
+	mpicc tests/test_parallel.c tests/benchmark_functions.c code/convenience.c code/serial_pso.c code/parallel_pso.c -o build/test_parallel -lm
+
 clean:
 	rm -rf build
