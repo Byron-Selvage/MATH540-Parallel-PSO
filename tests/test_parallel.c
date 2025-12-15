@@ -869,6 +869,15 @@ int main(int argc, char** argv){
 	int rank, size;
 	MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 	MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    // For running timing tests
+    if (argc > 1 && strcmp(argv[1], "timing") == 0) {
+        // Get number of particles from command line or default to 1000
+        int num_particles = (argc > 2) ? atoi(argv[2]) : 1000;
+        timingTestParallelOptimize(rank, num_particles);
+        MPI_Finalize();
+        return 0;
+    }
 	
 	int nTestsPassed = 0;
 	int nTestsFailed = 0;
