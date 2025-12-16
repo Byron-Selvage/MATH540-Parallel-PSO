@@ -5,6 +5,7 @@
 #include "convenience.h"
 #include <stdlib.h>
 #include <math.h>
+#include <stdio.h>
 
 /**
  * @brief Set the random seed for reproducible results
@@ -57,4 +58,25 @@ int array_equals(float* a, float* b, int length, float epsilon) {
         }
     }
     return 1;
+}
+
+
+/**
+ * @brief Save particle positions to a CSV file
+ * @param filename Name of the output CSV file
+ * @param particles Array of particles to save
+ * @param num_particles Number of particles
+ * @param dim Dimension of the problem
+ */
+void save_particles_csv(const char* filename, const Particle* particles, int num_particles, int dim) {
+    FILE* f = fopen(filename, "w");
+    if (!f) return;
+    for (int i = 0; i < num_particles; i++) {
+        fprintf(f, "%d", i + 1);
+        for (int d = 0; d < dim; d++) {
+            fprintf(f, ",%f", particles[i].position[d]);
+        }
+        fprintf(f, "\n");
+    }
+    fclose(f);
 }

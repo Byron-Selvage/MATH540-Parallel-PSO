@@ -60,4 +60,14 @@ int equals(float a, float b, float epsilon);
  */
 int array_equals(float* a, float* b, int length, float epsilon);
 
+
+/**
+ * @brief Save particle positions to a CSV file
+ * @param filename Name of the output CSV file
+ * @param particles Array of particles to save
+ * @param num_particles Number of particles
+ * @param dim Dimension of the problem
+ */
+void save_particles_csv(const char* filename, const Particle* particles, int num_particles, int dim);
+
 #endif
