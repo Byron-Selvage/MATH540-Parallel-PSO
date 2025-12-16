@@ -47,7 +47,7 @@ plt.plot(weak_scaling_particles, weak_scaling_times, marker='o', color = 'b')
 plt.title('Weak Scaling of Parallel PSO')
 plt.xlabel('Number of Particles')
 plt.ylabel('Execution Time (seconds)')
-plt.xticks(weak_scaling_particles, weak_scaling_particles)
+plt.xticks(weak_scaling_particles, weak_scaling_particles, rotation=315)
 
 # Save the plot in writeup/figures  
 plt.savefig('writeup/figures/weak_scaling.png')
