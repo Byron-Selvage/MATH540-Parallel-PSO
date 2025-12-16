@@ -335,6 +335,34 @@ int testReproducibility(int testID) {
     return 0;
 }
 
+void particle_position_output_serial(int num_particles) {
+    // Example: Sphere function
+    OptimizationProblem problem;
+    problem.func = sphere;
+    problem.dim = 4;
+    get_function_bounds("Sphere", &problem.lower_bound, &problem.upper_bound);
+
+    PSOParams params;
+    params.num_particles = num_particles;
+    params.max_iters = 1000;
+    params.w = 0.7f;
+    params.c1 = 1.5f;
+    params.c2 = 1.5f;
+
+    float* best_position = (float*)malloc(problem.dim * sizeof(float));
+    float best_value;
+
+    int result = serial_optimize(&problem, &params, best_position, &best_value);
+
+    if (result == 0) {
+        printf("Finished particle_position_output_serial\n");
+    } else {
+        printf("serial_optimize failed in particle_position_output_serial\n");
+    }
+
+    free(best_position);
+}
+
 /**
  * @brief Main function to run serial PSO tests
  * 
@@ -345,6 +373,14 @@ int main(){
 	int nTestsFailed = 0;
 	int testID = 0;
 	int flag;
+
+	// For if we want to save particle positions for example case
+	if (argc > 1 && strcmp(argv[1], "output_positions") == 0) {
+		// Get number of particles from command line or default to 1000
+		int num_particles = (argc > 2) ? atoi(argv[2]) : 1000;
+		particle_position_output_serial(num_particles);
+		return 0;
+	}
 
 	printf("-----SERIAL PSO TESTS------\n\n");
 

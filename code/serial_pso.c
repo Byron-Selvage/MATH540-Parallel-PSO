@@ -142,6 +142,10 @@ int serial_optimize(OptimizationProblem* problem, PSOParams* params, float* best
             memcpy(global_best_position, particles[i].best_position,  problem->dim * sizeof(float));
         }
     }
+
+    // Save particle positions before optimization
+    int save_particles_flag = 0; // Set to 1 to enable saving
+    save_particles_csv("writeup/particles_initial_serial.csv", particles, params->num_particles, problem->dim, save_particles_flag);
     
     // Main PSO loop
     for (int iter = 0; iter < params->max_iters; iter++) {
@@ -162,6 +166,9 @@ int serial_optimize(OptimizationProblem* problem, PSOParams* params, float* best
     // Copy results to output
     *best_value = global_best_value;
     memcpy(best_position, global_best_position, problem->dim * sizeof(float));
+
+    // Save particle positions after optimization
+    save_particles_csv("writeup/particles_final_serial.csv", particles, params->num_particles, problem->dim, save_particles_flag);
     
     // Clean up
     for (int i = 0; i < params->num_particles; i++) {
