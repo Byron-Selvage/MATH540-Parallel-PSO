@@ -858,6 +858,41 @@ void timingTestParallelOptimize(int rank, int num_particles) {
 }
 
 /**
+ * @brief Timing test for parallel_optimize (for strong and weak scalability)
+ * @param rank MPI rank
+ * @param num_particles Number of particles (for weak/strong scaling)
+ * @param dim Problem dimension 
+ */
+void particle_position_output(int rank, int num_particles) {
+
+	int size;
+	MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    // Example: Sphere function
+    OptimizationProblem problem;
+    problem.func = sphere;
+    problem.dim = 4;
+    get_function_bounds("Sphere", &problem.lower_bound, &problem.upper_bound);
+
+    PSOParams params;
+    params.num_particles = num_particles;
+    params.max_iters = 1000; 
+    params.w = 0.7f;
+    params.c1 = 1.5f;
+    params.c2 = 1.5f;
+
+    float* best_position = (float*)malloc(problem.dim * sizeof(float));
+    float best_value;
+
+    int result = parallel_optimize(&problem, &params, best_position, &best_value);
+
+	printf("Finished particle_position_output")
+
+
+    free(best_position);
+}
+
+/**
  * @brief Main function to run parallel PSO tests
  * 
  * Runs test suite and prints summary of results.
@@ -878,6 +913,17 @@ int main(int argc, char** argv){
         MPI_Finalize();
         return 0;
     }
+
+	// For if we want to save particle positions for example case
+	if (argc > 1 && strcmp(argv[1], "output_positions") == 0) {
+		// Get number of particles from command line or default to 1000
+		int num_particles = (argc > 2) ? atoi(argv[2]) : 1000;
+		particle_position_output(rank, num_particles);
+		MPI_Finalize();
+		return 0;
+	}
+
+	
 	
 	int nTestsPassed = 0;
 	int nTestsFailed = 0;

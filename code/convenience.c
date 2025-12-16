@@ -81,4 +81,6 @@ void save_particles_csv(const char* filename, const Particle* particles, int num
         fprintf(f, "\n");
     }
     fclose(f);
+
+    printf("Saved particle positions to %s\n", filename);
 }
