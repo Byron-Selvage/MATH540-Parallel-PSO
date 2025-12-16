@@ -22,9 +22,9 @@ module load mpi/openmpi/gcc/4.1.6
 make build_parallel
 
 # Weak scaling: increase particles per core
-for particles_per_core in 100 200 400 800 1600; do
-    total_particles=$((particles_per_core * 8))
-    mpirun -np 8 ./build/test_parallel timing $total_particles
+for particles in 1000 2000 4000 8000 16000 32000; do
+    cores=$((particles / 100))
+    mpirun -np $cores ./build/test_parallel timing $particles
 done
 
 echo "Weak scaling tests finished."
