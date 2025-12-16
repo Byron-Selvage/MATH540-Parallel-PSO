@@ -3,7 +3,7 @@
 #SBATCH -p student
 #SBATCH --job-name=pso_test
 #SBATCH --nodes=1 
-#SBATCH --ntasks-per-node=8
+#SBATCH --ntasks-per-node=32
 #SBATCH --cpus-per-task=1
 #SBATCH --export=ALL 
 #SBATCH --time=00:10:00
@@ -23,7 +23,7 @@ make build_parallel
 
 # Weak scaling: increase particles per core
 for particles in 1000 2000 4000 8000 16000 32000; do
-    cores=$((particles / 100))
+    cores=$((particles / 1000))
     mpirun -np $cores ./build/test_parallel timing $particles
 done
 
