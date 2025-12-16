@@ -67,8 +67,10 @@ int array_equals(float* a, float* b, int length, float epsilon) {
  * @param particles Array of particles to save
  * @param num_particles Number of particles
  * @param dim Dimension of the problem
+ * @param save_flag If 1, save the file; if 0, do nothing
  */
-void save_particles_csv(const char* filename, const Particle* particles, int num_particles, int dim) {
+void save_particles_csv(const char* filename, const Particle* particles, int num_particles, int dim, int save_flag) {
+    if (!save_flag) return;
     FILE* f = fopen(filename, "w");
     if (!f) return;
     for (int i = 0; i < num_particles; i++) {
