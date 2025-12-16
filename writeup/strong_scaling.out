@@ -1,0 +1,23 @@
+Job ran on: c080
+mkdir -p build
+mpicc tests/test_parallel.c tests/benchmark_functions.c code/convenience.c code/serial_pso.c code/parallel_pso.c -o build/test_parallel -lm
+[TIMING] dim=4, particles=1000, iters=1000, best_value=0.000000
+[TIMING] time=0.229296 sec
+ for 1 ranks
+[TIMING] dim=4, particles=1000, iters=1000, best_value=0.000000
+[TIMING] time=0.112845 sec
+ for 2 ranks
+[TIMING] dim=4, particles=1000, iters=1000, best_value=0.000000
+[TIMING] time=0.057452 sec
+ for 4 ranks
+[TIMING] dim=4, particles=1000, iters=1000, best_value=0.000000
+[TIMING] time=0.030230 sec
+ for 8 ranks
+[TIMING] dim=4, particles=1000, iters=1000, best_value=0.000000
+[TIMING] time=0.015642 sec
+ for 16 ranks
+[TIMING] dim=4, particles=1000, iters=1000, best_value=0.000000
+[TIMING] time=0.007969 sec
+ for 32 ranks
+Strong scaling tests finished.
+rm -rf build
