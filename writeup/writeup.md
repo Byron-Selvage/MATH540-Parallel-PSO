@@ -148,6 +148,69 @@ The parallel test suite not only checks correctness of the PSO logic (as in the 
 
 ---
 
+## Question 4
+
+This is the visualization, come back to this when wendian is fully working again.
+
+## Question 5
+
+To evaluate the scalability of our parallel PSO implementation, we designed both strong and weak scaling tests using the scripts `strong_scaling.sh` and `weak_scaling.sh`. The timing results are visualized in `figures/strong_scaling.png` and `figures/weak_scaling.png`.
+
+![Strong Scaling](figures/strong_scaling.png)
+![Weak Scaling](figures/weak_scaling.png)
+
+### Strong Scaling Test
+
+For strong scaling, we fixed the problem size at 1000 particles and varied the number of MPI processes from 1 to 32. The dimension was set to 4 (as in the sphere function example). Each run measured the total execution time for the same workload as the number of processes increased.
+
+**Strong Scaling Results:**
+
+| Number of Procs | Strong Test Time (s) | Strong Test Efficiency |
+|-----------------|----------------------|-----------------------|
+| 1               | 0.229                |                       |
+| 2               | 0.113                |                       |
+| 4               | 0.057                |                       |
+| 8               | 0.030                |                       |
+| 16              | 0.016                |                       |
+| 32              | 0.008                |                       |
+
+Times can be seen in `strong_scaling.out` or in the array for `code/scaling_visualization.py`
+
+### Weak Scaling Test
+
+For weak scaling, we increased the number of particles proportionally with the number of processes, keeping the workload per process constant (1000 particles per process). The number of processes ranged from 1 to 32, and the dimension was again set to 4.
+
+**Weak Scaling Results:**
+
+| Number of Procs | Weak Test Time (s) | Weak Test Efficiency |
+|-----------------|--------------------|---------------------|
+| 1               | 0.229              |                     |
+| 2               | 0.233              |                     |
+| 4               | 0.228              |                     |
+| 8               | 0.230              |                     |
+| 16              | 0.255              |                     |
+| 32              | 0.231              |                     |
+
+Times can be seen in `weak_scaling.out` or in the array for `code/scaling_visualization.py`
+
+### Design Details
+
+- **Strong scaling** was tested by running the same optimization problem (1000 particles, 4 dimensions, 1000 iterations) and increasing the number of MPI processes.
+- **Weak scaling** was tested by increasing both the number of particles and the number of processes together, so each process always handled 1000 particles.
+- All tests used the sphere function as the benchmark, and timing was measured using `MPI_Wtime()` in the test harness (`tests/test_parallel.c`).
+
+### Discussion
+
+The strong scaling results show that execution time decreases as the number of processes increases, indicating good parallel speedup. The weak scaling results show that execution time remains nearly constant as both the problem size and number of processes increase, which is expected for ideal weak scaling.
+
+**Potential factors affecting efficiency:**  
+- Communication overhead increases with more processes, especially for global best updates.
+- Load imbalance can occur if the number of particles is not perfectly divisible by the number of processes.
+- For large process counts, network latency and MPI synchronization may become more significant.
+
+
+
+
 
 
 
