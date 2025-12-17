@@ -20,6 +20,6 @@ module load apps/python3
 conda activate scientific_python
 
 echo "Job has started!"
-# srun python code/scaling_visualization.py
-srun python code/particle_visualization.py
+srun python code/ScriptsForVisualization/scaling_visualization.py
+srun python code/ScriptsForVisualization/algorithm_visualization.py
 echo "Job has finished!"
