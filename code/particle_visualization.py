@@ -28,3 +28,6 @@ def visualize_particles():
     plt.tight_layout()
     plt.savefig("writeup/figures/particle_positions.png")
     plt.show()
+
+# Run the visualization
+visualize_particles()
