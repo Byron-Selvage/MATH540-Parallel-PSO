@@ -151,7 +151,11 @@ The parallel test suite not only checks correctness of the PSO logic (as in the 
 
 ## Question 4
 
-This is the visualization, come back to this when wendian is fully working again.
+![Particles Visualization](figures/particles_visualization.png)
+
+The figure above depicts the initial particle swarm distribution and final convergence for both serial and parallel PSO implementations on the 2D Ackley function. Both serial and parallel PSO converge to the optimum $(0,0)$.
+
+If we had more time, we would have liked to create an animation showing the particles convergence over time. However, this image alone convinces us that both the serial and parallel versions are performing as expected.
 
 ## Question 5
 
