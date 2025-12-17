@@ -13,6 +13,7 @@
 echo "Job ran on: $SLURM_NODELIST"
 
 mkdir -p results
+mkdir -p writeup/particle_pos_data
 
 module purge
 module load compilers/gcc/12.2.1
@@ -28,7 +29,7 @@ make clean
 
 make build_parallel
 echo "Built parallel version."
-srun -n 8 ./build/test_parallel output_positions 50
+mpirun -n 8 ./build/test_parallel output_positions 50
 echo "Particle position parallel output finished."
 
 make clean
