@@ -4,6 +4,7 @@
  */
 #ifndef CONVENIENCE_H
 #define CONVENIENCE_H
+#include <mpi.h>
 
 typedef float (*ObjectiveFunction)(float* position, int dim);
 
@@ -70,6 +71,7 @@ int array_equals(float* a, float* b, int length, float epsilon);
  * @param save_flag If 0, do not save; if non-zero, save to file
  */
 void save_particles_csv(const char* filename, const Particle* particles, int num_particles, int dim, int save_flag);
+
 
 
 /**

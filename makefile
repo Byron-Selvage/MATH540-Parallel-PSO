@@ -14,7 +14,7 @@ build_parallel:
 
 build_serial:
 	mkdir -p build
-	gcc tests/test_serial.c tests/benchmark_functions.c code/convenience.c code/serial_pso.c -o build/test_serial -lm
+	mpicc tests/test_serial.c tests/benchmark_functions.c code/convenience.c code/serial_pso.c -o build/test_serial -lm
 
 clean:
 	rm -rf build

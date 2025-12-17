@@ -6,7 +6,9 @@
 #include <stdlib.h>
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 #include <mpi.h>
+
 
 /**
  * @brief Set the random seed for reproducible results
