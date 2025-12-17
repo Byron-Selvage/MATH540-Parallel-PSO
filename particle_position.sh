@@ -20,7 +20,7 @@ module load mpi/openmpi/gcc/4.1.6
 
 make build_serial
 echo "Built serial version."
-srun ./build/test_serial output_positions 1000
+srun -n 1 ./build/test_serial output_positions 50
 echo "Particle position serial output finished."
 
 make clean
@@ -28,7 +28,7 @@ make clean
 
 make build_parallel
 echo "Built parallel version."
-srun -n 8 ./build/test_parallel output_positions 1000
+srun -n 8 ./build/test_parallel output_positions 50
 echo "Particle position parallel output finished."
 
 make clean
