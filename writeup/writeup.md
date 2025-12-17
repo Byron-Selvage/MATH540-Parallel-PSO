@@ -1,5 +1,6 @@
 # Project 2 Writeup
-Byron Selvage and Ryan Nguyen
+Byron Selvage (Byron-Selvage)  
+Ryan Nguyen (thebubble64-CFD)  
 
 Particle Swarm Optimization
 
@@ -77,11 +78,11 @@ After all iterations, a final reduction and broadcast ensure all processes have 
 - $N$: total number of particles
 - $P$: number of MPI processes
 - $n_p$: number of particles on process $p$
-- $d$: dimension of the problem (e.g., $d=4$ for the sphere example)
+- $d$: dimension of the problem (e.g. $d=4$ for the sphere example)
 - $\mathbf{x}_i$: position of particle $i$
 - $\mathbf{v}_i$: velocity of particle $i$
 - $\mathbf{g}$: current global best position
-- $f(\mathbf{x})$: objective function (sphere: $f(\mathbf{x}) = \sum_{j=1}^d x_j^2$)
+- $f(\mathbf{x})$: objective function (e.g. sphere: $f(\mathbf{x}) = \sum_{j=1}^d x_j^2$)
 
 **Diagram:**
 
@@ -135,7 +136,7 @@ Our parallel test suite is implemented in `tests/test_parallel.c`. It includes:
 
 **Integration Tests:**
 - **Convergence to Optimum Value:** Checks that the parallel PSO converges to the known minimum value for several benchmark functions.
-- **Convergence to Optimum Point:** Checks that the parallel PSO finds the correct minimum point.
+- **Convergence to Optimum Point:** Checks that the parallel PSO finds the correct minimum location for several benchmark functions.
 - **Swarm Size Consistency:** Ensures results are consistent across different swarm sizes.
 - **Serial/Parallel Comparison:** Compares results from serial and parallel implementations to ensure they match within numerical tolerance.
 
@@ -167,12 +168,12 @@ For strong scaling, we fixed the problem size at 1000 particles and varied the n
 
 | Number of Procs | Strong Test Time (s) | Strong Test Efficiency |
 |-----------------|----------------------|-----------------------|
-| 1               | 0.229                |                       |
-| 2               | 0.113                |                       |
-| 4               | 0.057                |                       |
-| 8               | 0.030                |                       |
-| 16              | 0.016                |                       |
-| 32              | 0.008                |                       |
+| 1               | 0.229                |          1.0          |
+| 2               | 0.113                |        1.01327        |
+| 4               | 0.057                |        1.00439        |
+| 8               | 0.030                |        0.95417        |
+| 16              | 0.016                |        0.89453        |
+| 32              | 0.008                |        0.89453        |
 
 Times can be seen in `strong_scaling.out` or in the array for `code/scaling_visualization.py`
 
@@ -184,12 +185,12 @@ For weak scaling, we increased the number of particles proportionally with the n
 
 | Number of Procs | Weak Test Time (s) | Weak Test Efficiency |
 |-----------------|--------------------|---------------------|
-| 1               | 0.229              |                     |
-| 2               | 0.233              |                     |
-| 4               | 0.228              |                     |
-| 8               | 0.230              |                     |
-| 16              | 0.255              |                     |
-| 32              | 0.231              |                     |
+| 1               | 0.229              |         1.0         |
+| 2               | 0.233              |       0.98283       |
+| 4               | 0.228              |       1.00439       |
+| 8               | 0.230              |       0.99565       |
+| 16              | 0.255              |       0.89804       |
+| 32              | 0.231              |       0.99134       |
 
 Times can be seen in `weak_scaling.out` or in the array for `code/scaling_visualization.py`
 
@@ -201,7 +202,7 @@ Times can be seen in `weak_scaling.out` or in the array for `code/scaling_visual
 
 ### Discussion
 
-The strong scaling results show that execution time decreases as the number of processes increases, indicating good parallel speedup. The weak scaling results show that execution time remains nearly constant as both the problem size and number of processes increase, which is expected for ideal weak scaling.
+The strong scaling results show that execution time decreases as the number of processes increases, indicating good parallel speedup. The weak scaling results show that execution time remains nearly constant as both the problem size and number of processes increase, which is expected for ideal weak scaling. In both scaling tests, the efficiency remains close to 1, indicating that the parallel implementation is an effective upgrade to serial PSO.
 
 **Potential factors affecting efficiency:**  
 - Communication overhead increases with more processes, especially for global best updates.
