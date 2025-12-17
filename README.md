@@ -1,3 +1,34 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/Ef_d3_j2)
-# 540-project-2
-540 project 2 empty repo to start
+# Parallel Particle Swarm Optimization (PSO)
+
+**Team Members:**   
+Byron Selvage (Byron-Selvage)  
+Ryan Nguyen (thebubble64-CFD)  
+
+## Project Overview
+
+This project implements a distributed memory parallel version of the Particle Swarm Optimization (PSO) algorithm using MPI. PSO is a metaheuristic optimization algorithm that finds the global minimum of objective functions by simulating the social behavior of bird flocking and fish schooling.
+
+The project includes:
+- **Serial implementation** - Single-process PSO for baseline comparison
+- **Parallel implementation** - MPI-based distributed PSO with asynchronous communication
+- **Test suite** - Unit and integration tests for correctness validation
+- **Scalability analysis** - Strong and weak scaling studies to evaluate parallel performance
+
+## Directory Structure
+
+- **`code/`** - Core implementation files (serial and parallel PSO algorithms)
+- **`tests/`** - Test suites for validating correctness of both implementations
+- **`writeup/`** - Project writeup with results, scalability analysis, and figures
+
+## Running
+
+Run tests:
+```bash
+bash test.sh  # Run unit and integration tests
+```
+
+Run scaling tests:
+```bash
+sbatch strong_scaling.sh  
+sbatch weak_scaling.sh   
+```
