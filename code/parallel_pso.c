@@ -177,6 +177,9 @@ int parallel_optimize(OptimizationProblem* problem, PSOParams* params, float* be
     int rank, size;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
     MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    // Set unique seed per process
+    set_random_seed(42 + rank);
     
     // Validate input parameters
     if (!problem || !params || !best_position || !best_value) {
