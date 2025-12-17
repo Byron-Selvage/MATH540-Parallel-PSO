@@ -223,10 +223,8 @@ int parallel_optimize(OptimizationProblem* problem, PSOParams* params, float* be
     initialize_local_particles(local_particles, particles_per_process, problem);
 
     // Save initial particle positions for this rank
-    int save_particles_flag = 0; // Set to 1 to enable saving
-    char initial_fn[128];
-    snprintf(initial_fn, sizeof(initial_fn), "writeup/particles_initial_rank%d.csv", rank);
-    save_particles_csv(initial_fn, local_particles, particles_per_process, problem->dim, save_particles_flag);
+    int save_particles_flag = 1; // Set to 1 to enable saving
+    save_all_particles_csv("writeup/particles_initial_all_ranks.csv", local_particles, particles_per_process, problem->dim, save_particles_flag, MPI_COMM_WORLD);
     
     // Initialize global best tracking variables
     float local_best_value;
@@ -323,11 +321,9 @@ int parallel_optimize(OptimizationProblem* problem, PSOParams* params, float* be
     // Copy result to output
     *best_value = final_best_value;
 
-    // Save final particle positions for this rank
-    char final_fn[128];
-    snprintf(final_fn, sizeof(final_fn), "writeup/particles_final_rank%d.csv", rank);
-    save_particles_csv(final_fn, local_particles, particles_per_process, problem->dim, save_particles_flag);
-    
+    // Save final particle positions 
+    save_all_particles_csv("writeup/particles_final_all_ranks.csv", local_particles, particles_per_process, problem->dim, save_particles_flag, MPI_COMM_WORLD);
+
     // Clean up
     for (int i = 0; i < 10; i++) {
         free(send_buffer_pool[i]);

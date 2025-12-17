@@ -144,7 +144,7 @@ int serial_optimize(OptimizationProblem* problem, PSOParams* params, float* best
     }
 
     // Save particle positions before optimization
-    int save_particles_flag = 0; // Set to 1 to enable saving
+    int save_particles_flag = 1; // Set to 1 to enable saving
     save_particles_csv("writeup/particles_initial_serial.csv", particles, params->num_particles, problem->dim, save_particles_flag);
     
     // Main PSO loop
