@@ -22,4 +22,4 @@ This directory contains the implementation of serial and parallel Particle Swarm
 
 ### Visualization
 
-- **scaling_visualization.py** - Python script that generates plots of strong and weak scaling performance data from the benchmark tests. 
+- **ScriptsForVisualization** - Python scripts that generates the visualization plots used in the writeup.
