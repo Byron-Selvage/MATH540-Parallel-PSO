@@ -71,4 +71,16 @@ int array_equals(float* a, float* b, int length, float epsilon);
  */
 void save_particles_csv(const char* filename, const Particle* particles, int num_particles, int dim, int save_flag);
 
+
+/**
+ * @brief Save all particles from all MPI processes to a single CSV file
+ * @param filename Name of the output CSV file
+ * @param local_particles Array of local particles on this process
+ * @param local_num_particles Number of local particles on this process
+ * @param dim Dimension of the problem
+ * @param save_flag If 0, do not save; if non-zero, save to file
+ * @param comm MPI communicator
+ */
+void save_all_particles_csv(const char* filename, const Particle* local_particles, int local_num_particles, int dim, int save_flag, MPI_Comm comm);
+
 #endif
