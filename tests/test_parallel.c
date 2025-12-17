@@ -886,7 +886,7 @@ void particle_position_output(int rank, int num_particles) {
 
     int result = parallel_optimize(&problem, &params, best_position, &best_value);
 
-	printf("Finished particle_position_output")
+	printf("Finished particle_position_output");
 
 
     free(best_position);

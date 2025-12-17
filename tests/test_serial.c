@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <string.h>
 #include "../code/serial_pso.h"
 #include "../code/convenience.h"
 #include "benchmark_functions.h"
@@ -368,7 +369,7 @@ void particle_position_output_serial(int num_particles) {
  * 
  * Runs test suite and prints summary of results.
  */
-int main(){
+int main(int argc, char** argv){
 	int nTestsPassed = 0;
 	int nTestsFailed = 0;
 	int testID = 0;
