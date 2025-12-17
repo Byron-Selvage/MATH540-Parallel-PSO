@@ -98,6 +98,56 @@ After all iterations, a final reduction and broadcast ensure all processes have 
 Each process updates its local particles, finds its local best, and communicates new global bests to all others.
 
 
+## Question 3
+
+
+### Serial Test Suite
+
+Our serial test suite is implemented in `tests/test_serial.c`. It includes the following tests:
+
+- **Particle Initialization:** Verifies that particles are initialized within the correct bounds and that their personal bests are set correctly.
+- **Particle Update:** Checks that particle positions and velocities are updated according to the PSO rules.
+- **Boundary Conditions:** Ensures that particles do not move outside the allowed domain after updates.
+- **Convergence:** Runs the serial PSO on several benchmark functions (including the sphere function) and checks that the algorithm converges to the known global minimum value.
+- **Reproducibility:** Confirms that running the algorithm with the same random seed produces identical results.
+
+**How do we know the code is right?**  
+All tests are designed to check correctness against known properties or analytical solutions. For example, the convergence test ensures that the algorithm finds the global minimum for the sphere function ($f(\mathbf{x}) = \sum_j x_j^2$ at $\mathbf{x} = 0$). The reproducibility test ensures deterministic behavior with fixed seeds.
+
+**Limitations:**  
+- The convergence test uses a tolerance, so it may not catch small numerical issues.
+
+---
+
+### Parallel Test Suite
+
+Our parallel test suite is implemented in `tests/test_parallel.c`. It includes:
+
+**Unit Tests:**
+- **Particle Initialization:** Checks that each process initializes particles within bounds.
+- **Particle Update:** Verifies correct updates of position and velocity.
+- **Boundary Conditions:** Ensures particles stay within domain bounds.
+- **Best Position Update:** Confirms personal bests are tracked correctly.
+- **Velocity Bounds:** Checks that velocities are clamped as expected.
+- **Initialization Diversity:** Ensures different MPI ranks initialize particles differently.
+- **MPI Buffer Packing:** Validates that communication buffers are packed/unpacked correctly.
+- **MPI Communication:** Tests that asynchronous communication correctly updates the global best across processes.
+
+**Integration Tests:**
+- **Convergence to Optimum Value:** Checks that the parallel PSO converges to the known minimum value for several benchmark functions.
+- **Convergence to Optimum Point:** Checks that the parallel PSO finds the correct minimum point.
+- **Swarm Size Consistency:** Ensures results are consistent across different swarm sizes.
+- **Serial/Parallel Comparison:** Compares results from serial and parallel implementations to ensure they match within numerical tolerance.
+
+**How do we know the code is right?**  
+The parallel test suite not only checks correctness of the PSO logic (as in the serial suite) but also validates MPI-specific behavior, such as communication and data consistency across ranks. The serial/parallel comparison test is especially important, as it ensures that parallelization does not change the results.
+
+**Limitations:**  
+- The suite assumes correct MPI setup and does not test for all possible race conditions or rare communication failures.
+
+
+---
+
 
 
 
