@@ -1,0 +1,34 @@
+#!/bin/bash
+#SBATCH -A math440_fall2025_eileenrmartin
+#SBATCH -p student
+#SBATCH --job-name=pso_test
+#SBATCH --nodes=1 
+#SBATCH --ntasks-per-node=8 
+#SBATCH --cpus-per-task=1
+#SBATCH --export=ALL 
+#SBATCH --time=00:20:00
+#SBATCH -o "results/test.out"
+#SBATCH -e "results/test.err"
+
+echo "Job ran on: $SLURM_NODELIST"
+
+mkdir -p results
+
+module purge
+module load compilers/gcc/12.2.1
+module load mpi/openmpi/gcc/4.1.6
+
+make build_serial
+echo "Built serial version."
+srun ./build/test_serial output_positions 1000
+echo "Particle position serial output finished."
+
+make clean
+
+
+make build_parallel
+echo "Built parallel version."
+srun -n 8 ./build/test_parallel output_positions 1000
+echo "Particle position parallel output finished."
+
+make clean

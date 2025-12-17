@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH -A math440_fall2025_eileenrmartin
 #SBATCH -p student
-#SBATCH --job-name=pso_test
+#SBATCH --job-name=pso_visualization
 #SBATCH --nodes=1 
 #SBATCH --ntasks-per-node=8 
 #SBATCH --cpus-per-task=1
