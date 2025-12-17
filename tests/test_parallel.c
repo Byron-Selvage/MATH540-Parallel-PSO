@@ -594,7 +594,7 @@ int testConvergenceToOptimumValue(int testID, int rank) {
 		float* best_position = (float*)malloc(problem.dim * sizeof(float));
 		float best_value;
 		
-		int result = parallel_optimize(&problem, &params, best_position, &best_value);
+		int result = parallel_optimize(&problem, &params, best_position, &best_value, 0);
 		
         // Check if optimization was successful
 		if (result != 0 || !equals(best_value, tests[i].optimum, 0.1f)) {
@@ -652,7 +652,7 @@ int testConvergenceToOptimumPoint(int testID, int rank){
 		float* best_position = (float*)malloc(problem.dim * sizeof(float));
 		float best_value;
 		
-		int result = parallel_optimize(&problem, &params, best_position, &best_value);
+		int result = parallel_optimize(&problem, &params, best_position, &best_value, 0);
 		
         // Check if optimization was successful
 		if (result != 0 || !array_equals(best_position, tests[i].optimum, problem.dim, 0.1f)) {
@@ -713,7 +713,7 @@ int testSwarmSizeConsistency(int testID, int rank){
 		// Solve with different swarm sizes
 		for (int j = 0; j < 4; j++) {
 			params.num_particles = swarm_sizes[j];
-			int result = parallel_optimize(&problem, &params, best_position, &best_values[j]);
+			int result = parallel_optimize(&problem, &params, best_position, &best_values[j], 0);
 			if (result != 0) {
 				if (rank == 0) printf("Test %d: Failed Swarm size %d failed\n", testID, swarm_sizes[j]);
 				all_passed = 0;
@@ -784,10 +784,10 @@ int testSerialParallelComparison(int testID, int rank){
 		float serial_best_value, parallel_best_value;
 
 		// Solve with serial
-		int resultS = serial_optimize(&problem, &params, serial_best_position, &serial_best_value);
+		int resultS = serial_optimize(&problem, &params, serial_best_position, &serial_best_value, 0);
 
 		// Solve with parallel
-		int resultP = parallel_optimize(&problem, &params, parallel_best_position, &parallel_best_value);
+		int resultP = parallel_optimize(&problem, &params, parallel_best_position, &parallel_best_value, 0);
 
 		// Check that both solutions are equivalent
 		if (resultS != 0 || resultP != 0){
@@ -839,7 +839,7 @@ void timingTestParallelOptimize(int rank, int num_particles) {
     MPI_Barrier(MPI_COMM_WORLD); // Synchronize before timing
     double t0 = MPI_Wtime();
 
-    int result = parallel_optimize(&problem, &params, best_position, &best_value);
+    int result = parallel_optimize(&problem, &params, best_position, &best_value, 0);
 
     MPI_Barrier(MPI_COMM_WORLD); // Synchronize after timing
     double t1 = MPI_Wtime();
@@ -868,11 +868,11 @@ void particle_position_output(int rank, int num_particles) {
 	int size;
 	MPI_Comm_size(MPI_COMM_WORLD, &size);
 
-    // Example: Sphere function
+    // Example: Ackley function
     OptimizationProblem problem;
-    problem.func = sphere;
-    problem.dim = 4;
-    get_function_bounds("Sphere", &problem.lower_bound, &problem.upper_bound);
+    problem.func = ackley;
+    problem.dim = 2;
+    get_function_bounds("Ackley", &problem.lower_bound, &problem.upper_bound);
 
     PSOParams params;
     params.num_particles = num_particles;
@@ -884,7 +884,7 @@ void particle_position_output(int rank, int num_particles) {
     float* best_position = (float*)malloc(problem.dim * sizeof(float));
     float best_value;
 
-    int result = parallel_optimize(&problem, &params, best_position, &best_value);
+    int result = parallel_optimize(&problem, &params, best_position, &best_value, 1);
 
 	printf("Finished particle_position_output");
 

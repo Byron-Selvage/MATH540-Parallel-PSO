@@ -70,6 +70,7 @@ int receive_best(float* global_best_position, float* global_best_value, int dim,
  * @param params Pointer to the PSO parameters
  * @param best_position Pointer to store the best position found
  * @param best_value Pointer to store the best value found
+ * @param save_particles Flag to enable/disable saving particle positions to CSV
  * @return 0 on success, non-zero on failure
  * 
  * This function distributes particles across MPI processes and performs PSO optimization
@@ -81,6 +82,6 @@ int receive_best(float* global_best_position, float* global_best_value, int dim,
  * 
  * @see https://www.geeksforgeeks.org/machine-learning/particle-swarm-optimization-pso-an-overview/
  */
-int parallel_optimize(OptimizationProblem* problem, PSOParams* params, float* best_position, float* best_value);
+int parallel_optimize(OptimizationProblem* problem, PSOParams* params, float* best_position, float* best_value, int save_particles);
 
 #endif

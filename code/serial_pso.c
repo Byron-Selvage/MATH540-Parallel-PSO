@@ -81,11 +81,12 @@ void update_particle(Particle* particle, float* global_best_position,  Optimizat
  * @param params Pointer to the PSO parameters
  * @param best_position Pointer to store the best position found
  * @param best_value Pointer to store the best value found
+ * @param save_particles Flag to enable saving particle positions to CSV
  * @return 0 on success, non-zero on failure
  * 
  * @see https://www.geeksforgeeks.org/machine-learning/particle-swarm-optimization-pso-an-overview/
  */
-int serial_optimize(OptimizationProblem* problem, PSOParams* params, float* best_position, float* best_value) {
+int serial_optimize(OptimizationProblem* problem, PSOParams* params, float* best_position, float* best_value, int save_particles) {
     // Validate input parameters
     if (!problem || !params || !best_position || !best_value) {
         return -1;
@@ -144,8 +145,10 @@ int serial_optimize(OptimizationProblem* problem, PSOParams* params, float* best
     }
 
     // Save particle positions before optimization
-    int save_particles_flag = 1; // Set to 1 to enable saving
-    save_particles_csv("particles_initial_serial.csv", particles, params->num_particles, problem->dim, save_particles_flag);
+    if (save_particles){
+        int save_particles_flag = 1;
+        save_particles_csv("particles_initial_serial.csv", particles, params->num_particles, problem->dim, save_particles_flag);
+    }
     
     // Main PSO loop
     for (int iter = 0; iter < params->max_iters; iter++) {
@@ -168,7 +171,10 @@ int serial_optimize(OptimizationProblem* problem, PSOParams* params, float* best
     memcpy(best_position, global_best_position, problem->dim * sizeof(float));
 
     // Save particle positions after optimization
-    save_particles_csv("particles_final_serial.csv", particles, params->num_particles, problem->dim, save_particles_flag);
+    if (save_particles){
+        int save_particles_flag = 1;
+        save_particles_csv("particles_final_serial.csv", particles, params->num_particles, problem->dim, save_particles_flag);
+    }
     
     // Clean up
     for (int i = 0; i < params->num_particles; i++) {

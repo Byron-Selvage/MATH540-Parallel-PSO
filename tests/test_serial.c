@@ -262,7 +262,7 @@ int testConvergence(int testID) {
 		float* best_position = (float*)malloc(problem.dim * sizeof(float));
 		float best_value;
 		
-		int result = serial_optimize(&problem, &params, best_position, &best_value);
+		int result = serial_optimize(&problem, &params, best_position, &best_value, 0);
 		
         // Check if optimization was successful
 		if (result != 0 || !equals(best_value, tests[i].optimum, 0.1f)) {
@@ -310,11 +310,11 @@ int testReproducibility(int testID) {
 	
 	// Run 1
 	set_random_seed(999);
-	serial_optimize(&problem, &params, best_position1, &best_value1);
+	serial_optimize(&problem, &params, best_position1, &best_value1, 0);
 	
 	// Run 2 with same seed
 	set_random_seed(999);
-	serial_optimize(&problem, &params, best_position2, &best_value2);
+	serial_optimize(&problem, &params, best_position2, &best_value2, 0);
 	
 	// Check best values are equal
     if (!equals(best_value1, best_value2, 1e-6f)) {
@@ -339,9 +339,9 @@ int testReproducibility(int testID) {
 void particle_position_output_serial(int num_particles) {
     // Example: Sphere function
     OptimizationProblem problem;
-    problem.func = sphere;
-    problem.dim = 4;
-    get_function_bounds("Sphere", &problem.lower_bound, &problem.upper_bound);
+    problem.func = ackley;
+    problem.dim = 2;
+    get_function_bounds("Ackley", &problem.lower_bound, &problem.upper_bound);
 
     PSOParams params;
     params.num_particles = num_particles;
@@ -353,7 +353,7 @@ void particle_position_output_serial(int num_particles) {
     float* best_position = (float*)malloc(problem.dim * sizeof(float));
     float best_value;
 
-    int result = serial_optimize(&problem, &params, best_position, &best_value);
+    int result = serial_optimize(&problem, &params, best_position, &best_value, 1);
 
     if (result == 0) {
         printf("Finished particle_position_output_serial\n");

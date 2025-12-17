@@ -152,6 +152,7 @@ int receive_best(float* global_best_position, float* global_best_value, int dim,
  * @param params Pointer to the PSO parameters
  * @param best_position Pointer to store the best position found
  * @param best_value Pointer to store the best value found
+ * @param save_particles Flag to enable/disable saving particle positions to CSV
  * @return 0 on success, non-zero on failure
  * 
  * This function distributes particles across MPI processes.
@@ -172,7 +173,7 @@ int receive_best(float* global_best_position, float* global_best_value, int dim,
  * 
  * @see https://www.geeksforgeeks.org/machine-learning/particle-swarm-optimization-pso-an-overview/
  */
-int parallel_optimize(OptimizationProblem* problem, PSOParams* params, float* best_position, float* best_value) {
+int parallel_optimize(OptimizationProblem* problem, PSOParams* params, float* best_position, float* best_value, int save_particles) {
     // Get MPI information
     int rank, size;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
@@ -226,8 +227,10 @@ int parallel_optimize(OptimizationProblem* problem, PSOParams* params, float* be
     initialize_local_particles(local_particles, particles_per_process, problem);
 
     // Save initial particle positions for this rank
-    int save_particles_flag = 1; // Set to 1 to enable saving
-    save_all_particles_csv("particles_initial_all_ranks.csv", local_particles, particles_per_process, problem->dim, save_particles_flag, MPI_COMM_WORLD);
+    if (save_particles) {
+        int save_particles_flag = 1;
+        save_all_particles_csv("particles_initial_all_ranks.csv", local_particles, particles_per_process, problem->dim, save_particles_flag, MPI_COMM_WORLD);
+    } 
     
     // Initialize global best tracking variables
     float local_best_value;
@@ -325,7 +328,10 @@ int parallel_optimize(OptimizationProblem* problem, PSOParams* params, float* be
     *best_value = final_best_value;
 
     // Save final particle positions 
-    save_all_particles_csv("particles_final_all_ranks.csv", local_particles, particles_per_process, problem->dim, save_particles_flag, MPI_COMM_WORLD);
+    if (save_particles) {
+        int save_particles_flag = 1;
+        save_all_particles_csv("particles_final_all_ranks.csv", local_particles, particles_per_process, problem->dim, save_particles_flag, MPI_COMM_WORLD);
+    }
 
     // Clean up
     for (int i = 0; i < 10; i++) {
