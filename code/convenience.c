@@ -70,8 +70,13 @@ int array_equals(float* a, float* b, int length, float epsilon) {
  * @param dim Dimension of the problem
  * @param save_flag If 1, save the file; if 0, do nothing
  */
-void save_particles_csv(const char* filename, const Particle* particles, int num_particles, int dim, int save_flag) {
+void save_particles_csv(const char* base_filename, const Particle* particles, int num_particles, int dim, int save_flag) {
     if (!save_flag) return;
+
+    // Always use the writeup/particle_pos_data directory
+    char filename[256];
+    snprintf(filename, sizeof(filename), "writeup/particle_pos_data/%s", base_filename);
+
     FILE* f = fopen(filename, "w");
     if (!f) return;
     for (int i = 0; i < num_particles; i++) {
@@ -86,21 +91,22 @@ void save_particles_csv(const char* filename, const Particle* particles, int num
     printf("Saved particle positions to %s\n", filename);
 }
 
-// ...existing code...
-
 /**
- * @brief Gather all particles from all ranks and save to a single CSV file (rank 0 only)
+ * @brief Save particle positions to a CSV file
  * @param filename Name of the output CSV file
- * @param local_particles Array of local particles
- * @param local_num_particles Number of local particles
+ * @param particles Array of particles to save
+ * @param num_particles Number of particles
  * @param dim Dimension of the problem
  * @param save_flag If 1, save the file; if 0, do nothing
- * @param comm MPI communicator (usually MPI_COMM_WORLD)
  */
-void save_all_particles_csv(const char* filename, const Particle* local_particles, int local_num_particles, int dim, int save_flag, MPI_Comm comm) {
+void save_all_particles_csv(const char* base_filename, const Particle* local_particles, int local_num_particles, int dim, int save_flag, MPI_Comm comm) {
     int rank, size;
     MPI_Comm_rank(comm, &rank);
     MPI_Comm_size(comm, &size);
+
+    // Always use the writeup/particle_pos_data directory
+    char filename[256];
+    snprintf(filename, sizeof(filename), "writeup/particle_pos_data/%s", base_filename);
 
     // Gather number of particles from each rank
     int* all_counts = NULL;
